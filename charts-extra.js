@@ -122,7 +122,7 @@
       var zi = dom[0] + ((px - m.l) / pw) * (dom[1] - dom[0]);
       var bi = clamp(Math.floor((zi - dom[0]) / bw), 0, nb - 1), b0 = dom[0] + bi * bw, b1 = b0 + bw, bmid = Math.abs((b0 + b1) / 2);
       var col = bmid < 1.0 ? '#B8C3D3' : bmid < 2.0 ? '#93A5BF' : bmid < 3.0 ? '#E9B65A' : '#DC9640';
-      hTip.innerHTML = '<div class="tt-date">z between ' + C.signed(b0, 1) + ' and ' + C.signed(b1, 1) + '</div><div class="tt-row"><i style="background:' + col + '"></i><span>Days in this bin</span><b>' + bins[bi] + '</b></div>' + (bmid >= 2 ? '<div class="tt-note">A stretch of \u00b12\u03c3 or more \u2014 where entries happen.</div>' : '');
+      hTip.innerHTML = '<div class="tt-date">z between ' + C.signed(b0, 1) + ' and ' + C.signed(b1, 1) + '</div><div class="tt-row"><i style="background:' + col + '"></i><span>Days in this bin</span><b>' + bins[bi] + '</b></div>' + (bmid >= 2 ? '<div class="tt-note">A stretch of \u00b12\u03c3 or more \u2014 where the default rules open trades.</div>' : '');
       hTip.classList.add('on');
       var hr = host.getBoundingClientRect(), tw = hTip.offsetWidth, th = hTip.offsetHeight;
       var lx = ev.clientX - hr.left + 14; if (lx + tw > host.clientWidth - 4) lx = ev.clientX - hr.left - tw - 14;

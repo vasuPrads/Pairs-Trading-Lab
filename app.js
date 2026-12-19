@@ -35,7 +35,7 @@
 
   function isDefault() {
     for (var k in DEFAULTS) if (DEFAULTS[k] !== state[k]) return false;
-    return state.view === null;
+    return true;
   }
 
   // ---------------------------------------------------------------- legend helpers
@@ -168,25 +168,25 @@
     $('zs-spread-val').textContent = money(sp);
     $('zs-spread').textContent = sp.toFixed(2);
     $('zs-mean').textContent = mu.toFixed(2);
-    $('zs-sd').textContent = sd.toFixed(2);
+    $('zs-sd').textContent = sd.toFixed(2); $('zs-sd2').textContent = sd.toFixed(2);
     $('zs-num').textContent = minus(signedFixed(sp - mu, 2));
     $('zs-z').textContent = minus(signedFixed(z, 2));
-    var cls, verdict, note, rare;
-    if (az < 1) {
+    var cls, verdict, note, rare, e = state.entryZ, eTxt = e.toFixed(1).replace(/\.0$/, '');
+    if (az < 1 && az <= e) {
       cls = 'v-normal'; verdict = 'Normal';
       note = 'Within \u00b11\u03c3: an ordinary day. The gap is not stretched.';
       rare = 'Beyond \u00b12\u03c3 happens on about 5 of every 100 quiet days; beyond \u00b13\u03c3 on about 3 in 1,000.';
-    } else if (az < 2) {
+    } else if (az <= e) {
       cls = 'v-warn'; verdict = 'Stretched';
-      note = 'Between \u00b11\u03c3 and \u00b12\u03c3: notable, but the strategy is still waiting. It acts at \u00b12.';
-      rare = 'Still inside the ordinary range for a wiggly number: roughly 1 day in 3 lands out here.';
+      note = 'Beyond \u00b11\u03c3: notable, but the strategy is still waiting. It acts past \u00b1' + eTxt + '.';
+      rare = 'On quiet days, roughly 1 day in 3 lands beyond \u00b11\u03c3, and about 5 in 100 beyond \u00b12\u03c3.';
     } else if (z > 0) {
       cls = 'v-short'; verdict = az >= 3 ? 'Short \u00b7 extreme' : 'Short signal \u25bc';
-      note = 'Past +2\u03c3: ' + A + ' looks unusually expensive against ' + B + '. The strategy would sell short 1 ' + A + ' and buy \u03b2 ' + B + ', betting the gap narrows.';
+      note = 'Past +' + eTxt + '\u03c3: ' + A + ' looks unusually expensive against ' + B + '. The strategy would sell short 1 ' + A + ' and buy \u03b2 ' + B + ', betting the gap narrows.';
       rare = 'Out here on roughly 5 of every 100 quiet days (about 3 in 1,000 beyond \u00b13\u03c3) \u2014 unusual, not impossible.';
     } else {
       cls = 'v-long'; verdict = az >= 3 ? 'Long \u00b7 extreme' : 'Long signal \u25b2';
-      note = 'Past \u22122\u03c3: ' + A + ' looks unusually cheap against ' + B + '. The strategy would buy 1 ' + A + ' and sell short \u03b2 ' + B + ', betting the gap widens back.';
+      note = 'Past \u2212' + eTxt + '\u03c3: ' + A + ' looks unusually cheap against ' + B + '. The strategy would buy 1 ' + A + ' and sell short \u03b2 ' + B + ', betting the gap widens back.';
       rare = 'Out here on roughly 5 of every 100 quiet days (about 3 in 1,000 beyond \u00b13\u03c3) \u2014 unusual, not impossible.';
     }
     var v = $('zs-verdict'); v.textContent = verdict; v.className = 'verdict ' + cls;
@@ -241,7 +241,7 @@
     $('hl-theta').textContent = '\u03b8 = ' + minus(signedFixed(c.theta, 4));
     $('hl-days').textContent = valid ? Math.round(hl) + ' trading days' : 'no finite half-life';
     $('hl-note').innerHTML = valid
-      ? '<b>' + Math.round(hl) + ' trading days</b> is about ' + (hl / 21).toFixed(1) + ' months. That is slow: a trade waiting for a stretch of the gap to close half-way can sit for months \u2014 plenty of time for the relationship itself to change. Hover the curve to see how much of a stretch remains after any number of days.'
+      ? '<b>' + Math.round(hl) + ' trading days</b> is about ' + (hl / 21).toFixed(1) + ' months. ' + (hl >= 30 ? 'That is slow: a trade waiting for a stretch of the gap to close half-way can sit for months \u2014 plenty of time for the relationship itself to change. ' : '') + 'Hover the curve to see how much of a stretch remains after any number of days.'
       : 'The slope \u03b8 is not negative, so the gap shows no tendency to shrink back toward its average. There is no finite half-life.';
     H.hl = C.renderDecay($('hl-host'), { halfLife: valid ? hl : NaN });
   }
@@ -251,6 +251,7 @@
     var t = model.today, A = model.A, B = model.B, z = t.z, ok = isFinite(z);
     $('today-date').textContent = shortDate(t.date);
     $('today-params').innerHTML = 'entry <b>\u00b1' + state.entryZ.toFixed(1) + '</b> \u00b7 exit <b>\u00b1' + state.exitZ.toFixed(2).replace(/0$/, '') + '</b> \u00b7 stop <b>' + (state.stopOn ? '\u00b1' + state.stopZ.toFixed(1) : 'off') + '</b> \u00b7 <b>' + state.window + '-day</b> window \u00b7 <b>' + (state.betaMode === 'frozen' ? 'frozen \u03b2' : 'rolling \u03b2') + '</b>';
+    $('today-a-lab').textContent = A + ' close'; $('today-b-lab').textContent = B + ' close'; $('today-spread-lab').textContent = A + ' \u2212 \u03b2 \u00d7 ' + B;
     $('today-ko').textContent = money(t.A); $('today-pep').textContent = money(t.B);
     $('today-spread').textContent = money(t.spread); $('today-mean').textContent = money(t.mu); $('today-sd').textContent = money(t.sd);
     $('today-z').textContent = minus(signedFixed(z, 2));
@@ -259,10 +260,10 @@
     var sigEl = $('today-signal'), sigNote;
     if (sig === 'short') {
       sigEl.textContent = 'Short signal \u25bc'; sigEl.className = 'verdict v-short';
-      sigNote = 'z = ' + minus(signedFixed(z, 2)) + ' is past +' + state.entryZ.toFixed(1) + ': the rule says sell short 1 ' + A + ' and buy ' + model.beta.toFixed(3) + ' ' + B + ' at the close, to hold from the next day.';
+      sigNote = 'z = ' + minus(signedFixed(z, 2)) + ' is past +' + state.entryZ.toFixed(1) + ': the rule says sell short 1 ' + A + ' and buy ' + t.beta.toFixed(3) + ' ' + B + ' at the close, to hold from the next day.';
     } else if (sig === 'long') {
       sigEl.textContent = 'Long signal \u25b2'; sigEl.className = 'verdict v-long';
-      sigNote = 'z = ' + minus(signedFixed(z, 2)) + ' is past \u2212' + state.entryZ.toFixed(1) + ': the rule says buy 1 ' + A + ' and sell short ' + model.beta.toFixed(3) + ' ' + B + ' at the close, to hold from the next day.';
+      sigNote = 'z = ' + minus(signedFixed(z, 2)) + ' is past \u2212' + state.entryZ.toFixed(1) + ': the rule says buy 1 ' + A + ' and sell short ' + t.beta.toFixed(3) + ' ' + B + ' at the close, to hold from the next day.';
     } else {
       sigEl.textContent = 'No signal'; sigEl.className = 'verdict v-normal';
       sigNote = 'z = ' + (ok ? minus(signedFixed(z, 2)) : '\u2014') + ' sits inside \u00b1' + state.entryZ.toFixed(1) + ': the gap is not stretched enough to open a trade.';
@@ -281,10 +282,10 @@
     if (sig !== 'none' && pass) bottom = 'Bottom line: the gap is stretched and the relationship still passes its test \u2014 the checklist would allow this ' + sig + ' (decided at today\u2019s close, earned from the next day).';
     else if (sig !== 'none') bottom = 'Bottom line: the gap looks stretched, but the relationship test does not back it. A careful trader would stand aside.';
     else if (pass) bottom = 'Bottom line: the relationship still passes its test, but the gap is not stretched enough to trade today. Wait.';
-    else bottom = 'Bottom line: no signal and no failed leash test to argue with \u2014 the checklist offers nothing to do today. Standing aside is the trade.';
+    else bottom = isFinite(rp) ? 'Bottom line: no signal, and the leash test fails. Standing aside is the trade.' : 'Bottom line: no signal today. Standing aside is the trade.';
     $('today-verdict').textContent = bottom;
     $('today-plain').textContent = 'Here is the same checklist applied to the latest day in the data (' + shortDate(t.date) + '): ' + (sig === 'none' ? 'no signal' : 'a ' + sig + ' signal') + ', and the relationship test ' + (pass ? 'passes' : 'does not pass') + '. ' + (sig !== 'none' && !pass ? 'The signal is not backed by the test, so a careful trader stays out.' : sig !== 'none' && pass ? 'Both line up, so the checklist would allow the trade.' : pass ? 'Nothing is stretched enough to trade; wait.' : 'There is nothing to do \u2014 and that is a valid answer.');
-    H.gauge = C.renderGauge($('gauge-host'), { z: ok ? z : 0, entryZ: state.entryZ, exitZ: state.exitZ, stopZ: state.stopZ, stopOn: state.stopOn, A: model.A, B: model.B, beta: model.beta });
+    H.gauge = C.renderGauge($('gauge-host'), { z: ok ? z : 0, entryZ: state.entryZ, exitZ: state.exitZ, stopZ: state.stopZ, stopOn: state.stopOn, A: model.A, B: model.B, beta: t.beta });
   }
 
   // ================================================================ TIME-ALIGNED CHARTS
@@ -407,7 +408,7 @@
     var gLo = Infinity, gHi = -Infinity, k;
     for (k = model.formStart; k <= model.formEnd; k++) { if (model.gap[k] < gLo) gLo = model.gap[k]; if (model.gap[k] > gHi) gHi = model.gap[k]; }
     var gNow = model.gap[n - 1];
-    $('fitted-foot').innerHTML = 'By the latest close the fitted line implies ' + model.A + ' at <b>' + money(model.fitted[n - 1]) + '</b>, while ' + model.A + ' actually costs <b>' + money(model.a[n - 1]) + '</b> \u2014 a gap of <b>' + signedMoney(gNow) + '</b>. During the formation years the same gap stayed between ' + signedMoney(gLo) + ' and ' + signedMoney(gHi) + '. The fitted line was a good description of 2015\u20132019; it never promised to describe 2026.';
+    $('fitted-foot').innerHTML = 'By the latest close the fitted line implies ' + model.A + ' at <b>' + money(model.fitted[n - 1]) + '</b>, while ' + model.A + ' actually costs <b>' + money(model.a[n - 1]) + '</b> \u2014 a gap of <b>' + signedMoney(gNow) + '</b>. During the formation years the same gap stayed between ' + signedMoney(gLo) + ' and ' + signedMoney(gHi) + '. The line was fitted to ' + formYears() + ' only; it never promised to describe ' + model.dates[n - 1].slice(0, 4) + '.';
   }
 
   function renderRolling() {
@@ -428,7 +429,7 @@
       model: model, x0: x0, x1: x1, onBrush: setView, onBrushReset: clearView,
       ariaLabel: 'Two stacked rolling charts: the Engle-Granger p-value of 504-day windows re-tested every 21 days with a 0.05 pass line, and the re-estimated hedge ratio beta.',
       panels: [
-        { h: compact ? 135 : 165, padFrac: 0.1, yDomain: [0, 1.04], yTicks: 5, yTickFmt: function (v) { return v.toFixed(1); }, zeroLine: false, yLabel: 'p-value',
+        { h: compact ? 135 : 165, padFrac: 0.1, yDomain: [0, 1], yTicks: 5, yTickFmt: function (v) { return v.toFixed(1); }, zeroLine: false, yLabel: 'p-value',
           hlines: [{ y: 0.05, color: LONG, width: 1.6, dash: '5 4', label: '0.05 pass bar' }],
           series: [{ name: 'Rolling p-value', pts: ptsP, color: '#B45309', width: 2, fmt: function (v) { return v.toFixed(3); } }], markers: passMk },
         { h: compact ? 115 : 135, padFrac: 0.14, yLabel: 'hedge ratio \u03b2',
@@ -445,7 +446,7 @@
     var last = idx.length - 1, txt = '';
     if (passes.length) {
       var lp = passes[passes.length - 1], after = idx.length - 1 - lp;
-      txt = '<b>' + passes.length + ' of ' + idx.length + '</b> rolling windows pass at 5%' + (passes.length === 1 ? ': the window ending <b>' + shortDate(rc.dates[lp]) + '</b> (p = ' + fmtP(rc.p[lp]) + ').' : '; the most recent was the window ending <b>' + shortDate(rc.dates[lp]) + '</b> (p = ' + fmtP(rc.p[lp]) + '). ') + (after > 0 ? 'None of the ' + after + ' windows since has passed.' : '');
+      txt = '<b>' + passes.length + ' of ' + idx.length + '</b> rolling windows pass at 5%' + (passes.length === 1 ? ': the window ending <b>' + shortDate(rc.dates[lp]) + '</b> (p = ' + fmtP(rc.p[lp]) + '). ' : '; the most recent was the window ending <b>' + shortDate(rc.dates[lp]) + '</b> (p = ' + fmtP(rc.p[lp]) + '). ') + (after > 0 ? 'None of the ' + after + ' windows since has passed.' : '');
     } else txt = '<b>None of the ' + idx.length + ' rolling windows passes at 5%.</b>';
     txt += ' The latest window (ending ' + shortDate(rc.dates[last]) + ') reads p = <b>' + fmtP(rc.p[last]) + '</b> with \u03b2 = ' + rc.beta[last].toFixed(3) + '. Over the chart \u03b2 swings from ' + signedFixed(rc.beta[bMin], 2) + ' (' + monthYear(rc.dates[bMin]) + ') to ' + signedFixed(rc.beta[bMax], 2) + ' (' + monthYear(rc.dates[bMax]) + ') \u2014 the hedge ratio itself is not stable.';
     $('rolling-foot').innerHTML = txt;
@@ -512,7 +513,7 @@
   function renderFake() {
     ensureFakeSelection();
     var chips = $('fake-chips'), host = $('fake-host'), call = $('fake-callout'), foot = $('fake-foot'), A = model.A, B = model.B;
-    if (!fakeGid) {
+    if (fakeGid === null) {
       chips.innerHTML = '';
       host.innerHTML = '<p class="empty-note">No fake reversions with these settings. A fake reversion is an exit that books a loss while |z| drops inside the exit band only because the rolling average moved toward the spread. Try the default settings, a longer window or a tighter exit band.</p>';
       call.innerHTML = ''; call.hidden = true; foot.textContent = ''; H.fake = null; return;
@@ -520,7 +521,7 @@
     call.hidden = false;
     var fs = chipFakes();
     chips.innerHTML = fs.map(function (t) {
-      return '<button type="button" class="chip' + (t._gid === fakeGid ? ' is-on' : '') + '" data-gid="' + t._gid + '" aria-pressed="' + (t._gid === fakeGid) + '">' + monthYear(t.exitDate).replace(' ', ' \u2019') + ' <b>' + signedMoney(t.pnl) + '</b></button>';
+      return '<button type="button" class="chip' + (t._gid === fakeGid ? ' is-on' : '') + '" data-gid="' + t._gid + '" aria-pressed="' + (t._gid === fakeGid) + '">' + monthYear(t.exitDate) + ' <b>' + signedMoney(t.pnl) + '</b></button>';
     }).join('');
     var tr = allTrades.filter(function (t) { return t._gid === fakeGid; })[0];
     if (!tr) { H.fake = null; return; }
@@ -557,7 +558,7 @@
       '<div class="fc-cell"><span>Entry \u00b7 ' + shortDate(tr.entryDate) + '</span><b>' + (tr.side === 'short' ? 'Short' : 'Long') + ' at z ' + minus(signed(tr.entryZ, 2)) + '</b><small>spread ' + money(tr.entrySpread) + ' \u00b7 avg ' + money(tr.entryMean) + ' \u00b7 \u03c3 ' + money(tr.entrySd) + '</small></div>' +
       '<div class="fc-cell"><span>Exit \u00b7 ' + shortDate(tr.exitDate) + '</span><b>\u201cReverted\u201d at z ' + minus(signed(tr.exitZ, 2)) + '</b><small>spread ' + money(tr.exitSpread) + ' \u00b7 avg ' + money(tr.exitMean) + ' \u00b7 \u03c3 ' + money(tr.exitSd) + '</small></div>' +
       '<div class="fc-cell bad"><span>Booked P&amp;L</span><b>' + signedMoney(tr.pnl) + '</b><small>' + tr.daysHeld + ' trading days held \u00b7 trade #' + tr.num + '</small></div></div>' +
-      '<p class="fc-story">The spread moved <b class="neg">' + signedMoney(sign * (tr.exitSpread - tr.entrySpread)) + '</b> against the ' + tr.side + ' (from ' + money(tr.entrySpread) + ' to ' + money(tr.exitSpread) + ') while the ' + w + '-day average moved <b class="warn">' + signedMoney(tr.meanMove) + '</b> (from ' + money(tr.entryMean) + ' to ' + money(tr.exitMean) + ') toward it. The z-score fell from ' + minus(signed(tr.entryZ, 2)) + ' to ' + minus(signed(tr.exitZ, 2)) + ' because the <em>average</em> moved \u2014 not because the gap closed. Rolling 2-year cointegration p at entry: <b>' + (rEntry ? fmtP(rEntry.p) : 'not yet available') + '</b>; at exit: <b>' + (rExit ? fmtP(rExit.p) : 'not yet available') + '</b>.</p>';
+      '<p class="fc-story">The spread moved <b class="neg">' + money(Math.abs(tr.spreadMove)) + '</b> against the ' + tr.side + ' (from ' + money(tr.entrySpread) + ' to ' + money(tr.exitSpread) + ') while the ' + w + '-day average moved <b class="warn">' + money(Math.abs(tr.meanMove)) + '</b> (from ' + money(tr.entryMean) + ' to ' + money(tr.exitMean) + ') the same way. The z-score went from ' + minus(signed(tr.entryZ, 2)) + ' to ' + minus(signed(tr.exitZ, 2)) + ' because the <em>average</em> moved \u2014 not because the gap closed. Rolling 2-year cointegration p at entry: <b>' + (rEntry ? fmtP(rEntry.p) : 'not yet available') + '</b>; at exit: <b>' + (rExit ? fmtP(rExit.p) : 'not yet available') + '</b>.</p>';
     foot.innerHTML = '<b>What you are looking at:</b> the dark line is the spread; the amber line is its ' + w + '-day rolling average. A fake reversion is an exit that passes the z-score test while the spread moves <em>against</em> the trade and the average moves even further. Read the exit z-score (dotted blue lines = the \u00b1' + state.exitZ.toFixed(2).replace(/0$/, '') + ' exit band) and you would think the trade reverted. Read the top panel and you see the truth: the gap never closed.';
   }
 
@@ -577,7 +578,7 @@
     if (!fs.entries && !ts.entries) p.innerHTML = 'No trades were opened with these settings. Loosen the entry z, shorten the rolling window, or pick another pair.';
     else {
       p.innerHTML = 'Same rules, two lives. On the years the model was fitted to, one package made ' + pnlCell(fP) + ' (in-sample). On the years it had never seen, it made ' + pnlCell(tP) + ' (' + ts.entries + ' trades' + (ts.fakes ? ', ' + ts.fakes + ' of them fake reversions' : '') + '). ' +
-        (tP < 0 ? 'The 2015\u201319 fit described the past; the trading period was the honest test \u2014 and the rules failed it.' : tP < fP ? 'Positive out-of-sample, but less than the rehearsal promised \u2014 and still before any costs.' : 'Here the out-of-sample years happened to treat the rules better than the fit did. Encouraging \u2014 not proof: one pair over one stretch of history can flatter any rule.') +
+        (tP < 0 ? 'The ' + formYears() + ' fit described the past; the trading period was the honest test \u2014 and the rules failed it.' : tP < fP ? 'Positive out-of-sample, but less than the rehearsal promised \u2014 and still before any costs.' : 'Here the out-of-sample years happened to treat the rules better than the fit did. Encouraging \u2014 not proof: one pair over one stretch of history can flatter any rule.') +
         (isDefault() ? '' : ' <span class="punch-custom">(Custom settings \u2014 press Reset to defaults in the playground to return to the story\u2019s numbers.)</span>');
     }
   }
@@ -593,18 +594,23 @@
       (rs.passes ? ' \u2014 the last ending <b>' + shortDate(rc.dates[rs.lastPass]) + '</b> (p = ' + fmtP(rc.p[rs.lastPass]) + ')' : '') + '. ' +
       (rs.after > 0 ? (rs.lastPass >= 0 ? 'None of the <b>' + rs.after + '</b> windows since has passed.' : 'No window has passed, including the latest (p = ' + fmtP(rs.latestP) + ').') : 'The latest window reads p = <b>' + fmtP(rs.latestP) + '</b>.');
     $('ls-1-p').innerHTML = l1;
-    $('ls-2-p').innerHTML = 'Same rules, same \u03b2: ' + pnlCell(fs.totalPnl) + ' in the formation period it was fitted on, ' + pnlCell(ts.totalPnl) + ' on the years it had never seen. R\u00b2 = ' + model.r2.toFixed(2) + ' described the past beautifully \u2014 out-of-sample is where a strategy earns its keep.';
+    $('ls-2-p').innerHTML = (state.betaMode === 'frozen' ? 'Same rules, same \u03b2: ' : 'Same rules: ') + pnlCell(fs.totalPnl) + ' in the formation period it was fitted on, ' + pnlCell(ts.totalPnl) + ' on the years it had never seen. R\u00b2 = ' + model.r2.toFixed(2) + ' ' + (model.r2 >= 0.8 ? 'described the past beautifully' : 'was a loose fit even in-sample') + ' \u2014 out-of-sample is where a strategy earns its keep.';
     var worstStop = null, worstFake = null;
-    allTrades.forEach(function (tr) {
+    // the sentence below is about out-of-sample trades, so leave the formation period out
+    model.trading.trades.forEach(function (tr) {
       if (tr.exitReason === 'stop' && (!worstStop || tr.pnl < worstStop.pnl)) worstStop = tr;
       if (tr.fake && (!worstFake || tr.pnl < worstFake.pnl)) worstFake = tr;
     });
     var l3 = '';
-    if (worstStop) l3 += 'The stop-loss did its job: ' + ts.stops + ' out-of-sample stop' + (ts.stops === 1 ? '' : 's') + ', the worst costing <b class="neg">' + signedMoney(worstStop.pnl) + '</b> (' + monthYear(worstStop.exitDate) + '). ';
-    else l3 += 'No stop-loss fired out-of-sample (' + ts.stops + ' in total). ';
-    if (worstFake) l3 += 'But a stop only fires if the gap stretches fast enough: the worst fake reversion sat <b>' + worstFake.daysHeld + ' trading days</b> and lost <b class="neg">' + signedMoney(worstFake.pnl) + '</b> (' + monthYear(worstFake.exitDate) + '). Of <b>' + ts.entries + '</b> out-of-sample trades, <b>' + ts.fakes + '</b> ended in a fake reversion \u2014 every one of them a loser.';
+    if (worstStop) l3 += 'The stop-loss fired <b>' + ts.stops + '</b> time' + (ts.stops === 1 ? '' : 's') + ' out-of-sample; the worst of those trades booked <b class="' + (worstStop.pnl >= 0 ? 'pos' : 'neg') + '">' + signedMoney(worstStop.pnl) + '</b> (' + monthYear(worstStop.exitDate) + '). ';
+    else l3 += state.stopOn ? 'No stop-loss fired out-of-sample. ' : 'The stop-loss is switched off. ';
+    if (worstFake) l3 += 'A stop only fires if the gap stretches fast enough: the worst fake reversion sat <b>' + worstFake.daysHeld + ' trading days</b> and lost <b class="neg">' + signedMoney(worstFake.pnl) + '</b> (' + monthYear(worstFake.exitDate) + '). Of <b>' + ts.entries + '</b> out-of-sample trades, <b>' + ts.fakes + '</b> ended in a fake reversion \u2014 every one of them a loser.';
     $('ls-3-p').innerHTML = l3;
-    var l4 = 'A z-score of +2 only says the gap is wide <em>versus its recent average</em>. Without a leash, wide can get wider. The latest 2-year window reads p = <b>' + fmtP(rs.latestP) + '</b>' + (rs.latestPass ? ' (a pass, but one window is a snapshot)' : ' \u2014 no leash') + (rs.after > 0 && rs.after < rs.n ? '; the test has now failed in <b>' + rs.after + '</b> consecutive windows' : '') + '. The biggest losses arrived while it was failing.';
+    var worst = null, worstP = null, worstNote = '';
+    model.trading.trades.forEach(function (tr) { if (tr.pnl < 0 && (!worst || tr.pnl < worst.pnl)) worst = tr; });
+    if (worst) worstP = nearestRolling(worst.entryIdx);
+    if (worstP && worstP.p >= 0.05) worstNote = ' The worst out-of-sample trade (<b class="neg">' + signedMoney(worst.pnl) + '</b>) was opened when the test was already failing (p = ' + fmtP(worstP.p) + ').';
+    var l4 = 'A z-score of +2 only says the gap is wide <em>versus its recent average</em>. Without a leash, wide can get wider. The latest 2-year window reads p = <b>' + fmtP(rs.latestP) + '</b>' + (rs.latestPass ? ' (a pass, but one window is a snapshot)' : ' \u2014 no leash') + (rs.after > 0 && rs.after < rs.n ? '; the test has now failed in <b>' + rs.after + '</b> consecutive windows' : '') + '.' + worstNote;
     $('ls-4-p').innerHTML = l4;
   }
 
@@ -666,11 +672,13 @@
   }
   function whyText(tr) {
     var w = state.window, dir = tr.side === 'short' ? -1 : 1;
+    var moved = Math.abs(tr.spreadMove), overshot = tr.exitReason === 'stop' && dir * tr.exitZ > 0;
     var zs = 'from ' + minus(signed(tr.entryZ, 2)) + ' to ' + minus(signed(tr.exitZ, 2));
     if (tr.open) return '<b>Open at the end of the data.</b> No exit signal had fired by the last close (' + shortDate(tr.exitDate) + '), so the position is marked to market there. The P&amp;L shown is what it would be if it were closed at that price.';
+    if (overshot) return '<b>\u00d7 Stop level hit on the other side.</b> The z-score swung ' + zs + ', straight through the average and past the opposite \u00b1' + state.stopZ.toFixed(1) + ' line, without a close inside the exit band. The rule closed both legs, booking <b>' + signedMoney(tr.pnl) + '</b>.';
     if (tr.exitReason === 'stop') return '<b>\u00d7 Stop-loss.</b> The z-score stretched ' + zs + ', beyond the \u00b1' + state.stopZ.toFixed(1) + ' stop. The gap kept stretching instead of snapping back, so the rule closed both legs \u2014 accepting <b>' + signedMoney(tr.pnl) + '</b> rather than risking a deeper loss.';
-    if (tr.fake) return '<b>\u25c6 \u201cReverted\u201d \u2014 but not really.</b> The z-score fell ' + zs + ', inside the exit band, so the rule closed the trade. But look at the gap: the spread moved from ' + money(tr.entrySpread) + ' to ' + money(tr.exitSpread) + ' \u2014 <b class="neg">' + signedMoney(dir * tr.spreadMove) + '</b> against the ' + tr.side + ' trade \u2014 while the ' + w + '-day average moved <b class="warn">' + signedMoney(tr.meanMove) + '</b> toward it. The average caught up to the spread; the prices never converged. That is a fake reversion.';
-    return '<b>\u25cf Reverted.</b> The z-score fell ' + zs + ', inside the exit band. The spread moved from ' + money(tr.entrySpread) + ' to ' + money(tr.exitSpread) + ' \u2014 <b class="' + (tr.pnl >= 0 ? 'pos' : 'neg') + '">' + signedMoney(tr.pnl) + '</b> per package for the ' + tr.side + ' trade.';
+    if (tr.fake) return '<b>\u25c6 \u201cReverted\u201d \u2014 but not really.</b> The z-score went ' + zs + ', inside the exit band, so the rule closed the trade. But look at the gap: the spread moved from ' + money(tr.entrySpread) + ' to ' + money(tr.exitSpread) + ' \u2014 <b class="neg">' + money(moved) + '</b> against the ' + tr.side + ' trade \u2014 while the ' + w + '-day average moved <b class="warn">' + money(Math.abs(tr.meanMove)) + '</b> the same way. The average caught up to the spread; the prices never converged. That is a fake reversion.';
+    return '<b>\u25cf Reverted.</b> The z-score went ' + zs + ', inside the exit band. The spread moved from ' + money(tr.entrySpread) + ' to ' + money(tr.exitSpread) + ' \u2014 <b class="' + (tr.pnl >= 0 ? 'pos' : 'neg') + '">' + signedMoney(tr.pnl) + '</b> per package for the ' + tr.side + ' trade.';
   }
   function fillTradeDialog(tr) {
     var A = model.A, B = model.B, sign = tr.side === 'long' ? 1 : -1;
@@ -682,7 +690,7 @@
     var leg2Title = (tr.side === 'short' ? 'Buy ' : 'Sell short ') + tr.entryBeta.toFixed(3) + ' ' + B + ' shares';
     var legsHTML = row('leg-a', '<i class="dot" style="background:' + KO + '"></i>', leg1Title, money(tr.entryA) + ' \u2192 ' + money(tr.exitA) + (sign > 0 ? ' \u00d7 1' : ' \u00d7 (entry \u2212 exit)'), leg1) +
       row('leg-b', '<i class="dot" style="background:' + PEP + '"></i>', leg2Title, money(tr.entryB) + ' \u2192 ' + money(tr.exitB) + ' \u00d7 ' + tr.entryBeta.toFixed(3) + ' shares', leg2) +
-      (Math.abs(hedge) > 0.005 ? row('leg-h', '<i class="dot" style="background:#8B8F99"></i>', 'Rolling-\u03b2 hedge adjustment', '\u03b2 changed ' + tr.entryBeta.toFixed(3) + ' \u2192 ' + tr.exitBeta.toFixed(3) + '; hedge restated at exit \u03b2 \u00d7 ' + B + ' price ' + money(tr.exitB), hedge) : '') +
+      (Math.abs(hedge) > 0.005 ? row('leg-h', '<i class="dot" style="background:#8B8F99"></i>', 'Rolling-\u03b2 hedge adjustment', '\u03b2 changed ' + tr.entryBeta.toFixed(3) + ' \u2192 ' + tr.exitBeta.toFixed(3) + '; effect of re-sizing the ' + B + ' leg every day', hedge) : '') +
       '<div class="td-legrow net"><span class="td-ico"></span><div class="td-legmain"><b>Net P&amp;L per package</b><small>1 ' + A + ' share vs ' + tr.entryBeta.toFixed(3) + ' ' + B + ' shares (at entry' + (Math.abs(hedge) > 0.005 ? '), hedge re-struck daily' : ')') + '</small></div><span class="td-legpnl ' + (tr.pnl >= 0 ? 'pos' : 'neg') + '">' + signedMoney(tr.pnl) + '</span></div>';
     var r = nearestRolling(tr.exitIdx), leash;
     if (r) leash = '<h4>The leash at the exit</h4><p class="td-leash-p">Nearest rolling 2-year Engle\u2013Granger test (window ending ' + shortDate(r.date) + '): <b>p = ' + fmtP(r.p) + '</b>, rolling \u03b2 = ' + r.beta.toFixed(3) + ' \u2014 ' + (r.p < 0.05 ? 'passes at 5%.' : r.p < 0.10 ? 'still fails the 5% bar (weak).' : 'not cointegrated: no statistical leash.') + '</p>';
@@ -698,7 +706,7 @@
       '</div>' +
       '<h4>Where the money came from</h4>' +
       '<div class="td-legs">' + legsHTML + '</div>' +
-      '<p class="td-formula">Leg P&amp;L in dollars per package. ' + (tr.side === 'short' ? 'Short ' + A + ' earns when its price falls; long ' + B + ' earns when its price rises.' : 'Long ' + A + ' earns when its price rises; short ' + B + ' earns when its price falls.') + ' Sum = the change in the spread, signed by the trade\u2019s direction.</p>' +
+      '<p class="td-formula">Leg P&amp;L in dollars per package. ' + (tr.side === 'short' ? 'Short ' + A + ' earns when its price falls; long ' + B + ' earns when its price rises.' : 'Long ' + A + ' earns when its price rises; short ' + B + ' earns when its price falls.') + (state.betaMode === 'frozen' ? ' Sum = the change in the spread, signed by the trade\u2019s direction.' : ' With a rolling \u03b2 the spread also shifts when \u03b2 is re-estimated; that shift is not money earned, so the sum can differ from the change in the spread.') + '</p>' +
       '<h4>What happened</h4><p class="td-why">' + whyText(tr) + '</p>' + leash;
     $('td-count').textContent = 'Trade ' + (tr._gid + 1) + ' of ' + allTrades.length;
   }
@@ -734,7 +742,7 @@
     $('pg-beta-val').textContent = state.betaMode === 'frozen' ? 'frozen ' + model.beta.toFixed(3) : 'rolling \u00b7 today ' + model.today.beta.toFixed(3);
     $('pg-beta-help').innerHTML = state.betaMode === 'frozen'
       ? 'Frozen: use the \u03b2 learned in the formation period (<b>' + model.beta.toFixed(3) + '</b>) for every day \u2014 so the spread is always ' + A + ' \u2212 ' + model.beta.toFixed(3) + ' \u00d7 ' + B + '.'
-      : 'Rolling: re-estimate \u03b2 every day from the trailing 252 trading days (about one year) and re-strike the hedge to match. The spread jumps whenever \u03b2 changes \u2014 watch what that does to the P&amp;L.';
+      : 'Rolling: re-estimate \u03b2 every day from the trailing 252 trading days (about one year) and re-strike the hedge to match. The spread shifts whenever \u03b2 changes, and so do the signals. P&amp;L counts only the price moves of the shares held.';
     $('pg-dirty').hidden = isDefault();
 
     var f = model.formation.stats, tr = model.trading.stats;
@@ -761,11 +769,11 @@
   var GLOSS = [
     { id: 'adjusted', term: 'Adjusted closing price', def: 'The official end-of-day price, edited backwards so dividends and stock splits do not create fake jumps. It reflects what an investor would actually have earned.', ex: 'KO closed at $93.38 and PEP at $139.37 on 18 Dec 2026, adjusted for dividends and splits.' },
     { id: 'correlation', term: 'Correlation', def: 'How much two numbers tend to move together, on a scale from −1 (always opposite) through 0 (no link) to +1 (always the same).', ex: 'KO and PEP daily returns had correlation 0.71 in 2015–2019. Correlation alone says nothing about whether the gap between them must close.' },
-    { id: 'cointegration', term: 'Cointegration', def: 'A statistical property meaning two wandering prices are tied together so that their gap is pulled back toward a stable average — like two dogs on one leash. It is tested with the Engle–Granger test; a p-value below 0.05 counts as passing.', ex: 'In 2015–2019 the KO/PEP p-value was 0.089 — above 0.05. The leash was not even proven in the learning period, and it was gone by 2022.' },
+    { id: 'cointegration', term: 'Cointegration', def: 'A statistical property meaning two wandering prices are tied together so that their gap is pulled back toward a stable average — like two dogs on one leash. It is tested with the Engle–Granger test; a p-value below 0.05 counts as passing.', ex: 'In 2015–2019 the KO/PEP p-value was 0.089 — above 0.05. The leash was not even proven in the learning period, and no rolling 2-year window has passed since the one ending 10 Feb 2022.' },
     { id: 'spread', term: 'Spread', def: 'The gap between a pair expressed as a single number: the price of the first stock minus the hedge ratio times the price of the second. It is what a pairs trade bets on.', ex: 'spread = KO − 0.345 × PEP = $93.38 − 0.345 × $139.37 = $45.32 on 18 Dec 2026.' },
     { id: 'hedge-ratio', term: 'Hedge ratio (β)', def: 'How many shares of the second stock offset one share of the first, so that shared moves cancel. It is the slope of the regression of the first price on the second. (Not the same as “beta” in market-risk models.)', ex: 'β = 0.345 means 1 KO share against 0.345 PEP shares. At the ticket’s prices that is about $52 of Pepsi against $60 of Coke.' },
     { id: 'ols', term: 'Regression (OLS)', def: 'Ordinary least squares: the method that draws the one straight line closest to a cloud of points, where “closest” means the total squared vertical distance is smallest. In pairs trading it delivers α (intercept) and β (slope).', ex: 'Fitted on 2015–2019: KO = 5.45 + 0.345 × PEP. Plug in Pepsi’s price and it predicts Coke’s.' },
-    { id: 'residual', term: 'Residual', def: 'The vertical distance between an actual data point and the line’s prediction — the part of the move the model did not explain.', ex: 'On 18 Dec 2026 the line predicts KO = $5.45 + 0.345 × $139.37 = $53.51; actual KO is $93.38, so the residual is +$39.87 — the widest in the data.' },
+    { id: 'residual', term: 'Residual', def: 'The vertical distance between an actual data point and the line’s prediction — the part of the move the model did not explain.', ex: 'On 18 Dec 2026 the line predicts KO = $5.45 + 0.345 × $139.37 = $53.51; actual KO is $93.38, so the residual is +$39.87. In 2015–2019 it never went beyond about $3.32 either way.' },
     { id: 'r2', term: 'R² (R-squared)', def: 'The share of one thing’s variation that another explains, from 0 to 1. In a price-level regression it is often high simply because both prices trended upward.', ex: 'R² = 0.92: Pepsi’s price level explains 92% of Coke’s level in 2015–2019. It did not stop the gap from breaking afterwards.' },
     { id: 'zscore', term: 'z-score', def: 'How many standard deviations (“typical wiggles”) a value sits away from its own rolling average. +2 means unusually high, −2 unusually low, 0 perfectly average.', ex: '18 Dec 2026: spread $45.32, 60-day average $46.53, σ $2.02 → z = (45.32 − 46.53) ÷ 2.02 = −0.60, an ordinary reading.' },
     { id: 'sd', term: 'Standard deviation (σ, sigma)', def: 'One number for how much a value typically differs from its average. For roughly bell-shaped data, about two-thirds of days sit within ±1σ and about 95% within ±2σ.', ex: 'The spread’s 60-day σ on 18 Dec 2026 was $2.02, so a typical day’s gap was about $2 either side of its average.' },
@@ -774,7 +782,7 @@
     { id: 'half-life', term: 'Half-life', def: 'The time it takes for half of a stretch away from the average to disappear. It equals −ln 2 ÷ θ, where θ is the slope from regressing each day’s change in the spread on yesterday’s spread.', ex: 'θ = −0.0156 → half-life = −ln 2 ÷ −0.0156 = 44 trading days. If the gap were stretched, two months later half of the stretch would typically be gone.' },
     { id: 'p-value', term: 'p-value', def: 'The probability of seeing evidence this strong for mean reversion if there were no leash at all. Smaller is stronger evidence; by convention below 0.05 counts as significant.', ex: 'The formation-period test gave p = 0.089 — roughly 9 in 100, so it fails the 5% bar. The rolling 2-year windows now read p = 0.97.' },
     { id: 'long', term: 'Long & short selling', def: 'Going long means buying a share and profiting if it rises. Going short means borrowing a share and selling it, hoping to buy it back cheaper. A pairs trade is long one leg and short the other.', ex: 'Short 1 KO at $60, buy it back at $58 → +$2.00. Borrow fees and costs are not modelled here.' },
-    { id: 'stop-loss', term: 'Stop-loss', def: 'An automatic exit that closes a losing trade once the loss reaches a set limit, so the damage cannot grow without bound. Here it fires when |z| stretches past the stop level.', ex: 'The March 2020 long spread was stopped at z = −4.31 for −$2.78 instead of being held as the gap kept widening.' },
+    { id: 'stop-loss', term: 'Stop-loss', def: 'An automatic exit meant to cut a losing trade short. Here it fires when |z| passes the stop level, not at a dollar amount, so a slow drift can still lose a lot without triggering it.', ex: 'The March 2020 long spread was stopped at z = −4.31 for −$2.78 instead of being held as the gap kept widening.' },
     { id: 'fake-reversion', term: 'Fake reversion', def: 'An exit that passes the “reverted” test — |z| falls inside the exit band — only because the rolling average moved toward the spread, while the spread itself moved against the trade and the prices never converged.', ex: 'The 2026 short: the spread rose $21.03 against it, but the 60-day average rose $22.81, so z fell from +2.16 to +0.16. The exit booked −$21.03.' },
     { id: 'out-of-sample', term: 'In-sample vs out-of-sample', def: 'In-sample data is what the rules were fitted on; out-of-sample data is what the rules never saw. Testing only in-sample flatters any strategy, because the fit was chosen to suit those very numbers.', ex: 'Fitting on 2015–2019 and trading 2020 onward makes 2015–2019 in-sample and 2020–2026 the honest out-of-sample test: +$2.53 versus −$32.63 for KO/PEP.' }
   ];
@@ -914,7 +922,7 @@
       var lab = kind === 'stop' ? '\u00d7 Stop-loss \u2014 close both legs' : kind === 'fake' ? '\u25c6 \u201cReverted\u201d \u2014 but the average caught up, not the gap' : x.open ? '\u25cf Open at the end of the data \u2014 marked to market' : '\u25cf Exit \u2014 reverted, close both legs';
       html += '<span class="pc-sig ' + kind + '">' + lab + '<em>' + signedMoney(x.pnl) + '</em></span>';
     } else if (hold) {
-      var op = (hold.side === 'long' ? 1 : -1) * (model.spread[i] - hold.entrySpread);
+      var tc = model.trading, op = tc.cum[i - tc.startIdx] - tc.cum[hold.entryIdx - tc.startIdx];
       html += '<span class="pc-sig hold">Holding ' + hold.side + ' \u00b7 open P&amp;L <b class="' + (op >= 0 ? 'pos' : 'neg') + '">' + signedMoney(op) + '</b></span>';
     } else html += '<span class="pc-sig flat">Flat \u2014 waiting for |z| to pass \u00b1' + state.entryZ.toFixed(1) + '</span>';
     $('play-caption').innerHTML = html;
@@ -964,12 +972,16 @@
       play.holdUntil = 0;
       if (play.pendingEnd) { finishPlayback(); return; }
     }
-    var lastIdx = model.n - 1, target = Math.min(lastIdx, Math.floor(play.pos + dt * DPS[play.speed] / 1000));
+    if (play.pendingEnd) { finishPlayback(); return; } // paused on the last day, then resumed
+    // keep the fraction of a day: at 60 fps one frame is worth less than a day at 1x
+    play.pos += dt * DPS[play.speed] / 1000;
+    var lastIdx = model.n - 1, target = Math.min(lastIdx, Math.floor(play.pos));
     if (target > play.idx) {
       var hit = -1, k;
       for (k = play.idx + 1; k <= target; k++) if (play.sig[k]) { hit = k; break; }
       var ni = hit >= 0 ? hit : target;
-      play.pos = ni; play.idx = ni;
+      if (hit >= 0) play.pos = ni;
+      play.idx = ni;
       if (H.strat) H.strat.setReveal(ni);
       playCaption(ni);
       if (hit >= 0) play.holdUntil = ts + 620;
@@ -1041,6 +1053,25 @@
     dlg.addEventListener('click', function (ev) { if (ev.target === dlg) close(); });
     dlg.addEventListener('keydown', function (ev) { if (ev.key === 'ArrowLeft') { ev.preventDefault(); stepTrade(-1); } else if (ev.key === 'ArrowRight') { ev.preventDefault(); stepTrade(1); } });
   }
+  function formYears() { return model.dates[model.formStart].slice(0, 4) + '\u2013' + model.dates[model.formEnd].slice(0, 4); }
+  // Story headlines describe KO/PEP at the default settings; anything else gets a neutral title.
+  var storyTitles = null;
+  function updateHeadings() {
+    var A = model.A, B = model.B, b = model.beta.toFixed(3), frozen = state.betaMode === 'frozen', story = isDefault();
+    var alt = {
+      'pair-title': A + ' and ' + B + ', both starting at 100.',
+      'fit-title': 'A straight line explains ' + Math.round(model.r2 * 100) + '% of the variation in ' + A + '\u2019s price in ' + formYears() + '.',
+      'fit-sub': 'Each dot is one trading day: ' + B + ' price on the horizontal axis, ' + A + ' price on the vertical. The line is the OLS fit.',
+      'spread-title': 'The ' + A + ' / ' + B + ' spread and its z-score.',
+      'spread-sub': 'Top: the spread (' + A + ' \u2212 ' + (frozen ? b : 'rolling \u03b2') + ' \u00d7 ' + B + ') with its ' + state.window + '-day average and \u00b12\u03c3 band. Bottom: the z-score the strategy reads. Same time axis for both.',
+      'fitted-title': A + ' against its fitted value.',
+      'fitted-sub': 'Actual ' + A + ' price against the value the ' + formYears() + ' relationship implies: fitted ' + A + ' = ' + model.alpha.toFixed(2) + ' + ' + b + ' \u00d7 ' + B + '.',
+      'sum-pkg': 'One package = 1 ' + A + ' share vs ' + (frozen ? b : 'a daily re-estimated number of') + ' ' + B + ' shares.'
+    };
+    if (!storyTitles) { storyTitles = {}; Object.keys(alt).forEach(function (id) { storyTitles[id] = $(id).textContent; }); }
+    // the rebased-price headline depends on the pair only
+    Object.keys(alt).forEach(function (id) { $(id).textContent = story || (id === 'pair-title' && state.pair === DEFAULTS.pair) ? storyTitles[id] : alt[id]; });
+  }
   function reconcile() {
     model.formation.trades.forEach(function (t, i) { t._gid = i; t.period = 'formation'; t.num = i + 1; });
     var off = model.formation.trades.length;
@@ -1053,7 +1084,7 @@
     if (force || keys.scatter !== sqk) { keys.scatter = sqk; renderScatter(); }
     updateZoomButtons();
     renderZExplainer(); renderLeash(); renderTimeCharts(); renderFake(); renderSummary(); renderLessons();
-    renderLog(); renderToday(); renderPlayground(); ticketUpdate(); updateFacts();
+    renderLog(); renderToday(); renderPlayground(); ticketUpdate(); updateFacts(); updateHeadings();
     if (!play.on && !play.paused && !play.finished) idleCaption();
   }
   function rebuild() {

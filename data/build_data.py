@@ -59,7 +59,7 @@ beta, alpha = np.polyfit(x, y, 1)
 pred = alpha + beta * x
 r2 = 1 - ((y - pred) ** 2).sum() / ((y - y.mean()) ** 2).sum()
 t, p, crit = coint(y, x)
-ret = f.pct_change().dropna()
+ret = px.pct_change().loc["2015-01-01":"2019-12-31"]  # first day uses the 2014-12-31 close, as the page does
 ref["ols"] = dict(alpha=float(alpha), beta=float(beta), r2=float(r2))
 ref["coint"] = dict(t=float(t), p=float(p), crit=[float(c) for c in crit])
 ref["corr_returns"] = float(ret["KO"].corr(ret["PEP"]))

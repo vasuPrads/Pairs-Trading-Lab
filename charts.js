@@ -52,7 +52,11 @@
     for (var v = lo; v <= hi + step * 1e-6; v += step) ticks.push(Math.abs(v) < step * 1e-9 ? 0 : v);
     return { lo: lo, hi: hi, step: step, ticks: ticks };
   }
-  function decimalsFor(step) { return Math.max(0, Math.min(4, -Math.floor(Math.log10(step) + 1e-9))); }
+  // fewest decimals that print the step exactly (2.5 needs one, 0.25 needs two)
+  function decimalsFor(step) {
+    for (var d = 0; d < 4; d++) { var m = step * Math.pow(10, d); if (Math.abs(m - Math.round(m)) < 1e-6) return d; }
+    return 4;
+  }
 
   function xTickIndices(dates, i0, i1, width) {
     var out = [], i, d, prevKey = null;
@@ -388,6 +392,7 @@
         return;
       }
       if (px < padL - 2 || px > plotRight + 2) { hideHover(); return; }
+      if (ev.target.closest && ev.target.closest('.mk')) return; // the marker shows its own tooltip
       var i = hoverIdxAt(px);
       if (i === null) { hideHover(); return; }
       var cx = X(i);

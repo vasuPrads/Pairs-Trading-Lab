@@ -10,8 +10,14 @@ const ref = JSON.parse(fs.readFileSync(path.join(__dirname, 'reference_stats.jso
 const m = E.buildModel(E.defaultState());
 const c = E.formationCoint('KO/PEP', '2019-12-31');
 
+let failed = 0;
+function check(label, ok, info) {
+  if (!ok) failed++;
+  console.log((ok ? 'OK  ' : 'FAIL') + ' ' + label + (info ? '  ' + info : ''));
+}
 function show(label, js, py) {
   const ok = Math.abs(js - py) < 1e-6;
+  if (!ok) failed++;
   console.log((ok ? 'OK  ' : 'DIFF') + ' ' + label.padEnd(22) + ' js=' + (+js).toFixed(6) + ' py=' + (+py).toFixed(6));
 }
 show('alpha', m.alpha, ref.ols.alpha);
@@ -37,6 +43,22 @@ m.trading.stats.fakeList.forEach(t => console.log('  ', t.entryDate, '->', t.exi
 console.log('all trading trades:');
 m.trading.trades.forEach(t => console.log('  ', t.entryDate, t.entryIdx, '->', t.exitDate, t.exitIdx, t.side, t.entryZ.toFixed(2), t.exitZ.toFixed(2), t.exitReason, t.pnl.toFixed(2), t.daysHeld, t.fake ? 'FAKE' : ''));
 
+// P&L must equal the price moves of the shares actually held, for every pair and beta mode
+for (const pair of E.PAIRS) for (const betaMode of ['frozen', 'rolling']) {
+  const q = E.buildModel({ pair, betaMode });
+  for (const name of ['formation', 'trading']) {
+    const p = q[name];
+    let legs = 0, sum = 0;
+    p.trades.forEach(t => {
+      const s = t.side === 'long' ? 1 : -1;
+      for (let i = t.entryIdx + 1; i <= t.exitIdx; i++) legs += s * ((q.a[i] - q.a[i - 1]) - q.betas[i - 1] * (q.b[i] - q.b[i - 1]));
+      sum += t.pnl;
+    });
+    const end = p.cum[p.cum.length - 1];
+    check(`P&L ${pair} ${betaMode} ${name}`, Math.abs(legs - sum) < 1e-6 && Math.abs(end - sum) < 1e-6, sum.toFixed(2));
+  }
+}
+
 // timing
 let t0 = Date.now();
 for (let i = 0; i < 20; i++) E.buildModel(E.defaultState());
@@ -50,3 +72,6 @@ for (const q of ['XOM/CVX', 'V/MA']) {
   const cq = E.formationCoint(q, '2019-12-31');
   console.log(q, 'beta', mq.beta.toFixed(3), 'alpha', mq.alpha.toFixed(2), 'r2', mq.r2.toFixed(3), 'p', cq.p.toFixed(4), 't', cq.tstat.toFixed(3), 'corr', mq.retCorr.toFixed(3), 'form', mq.formation.stats.entries, mq.formation.stats.totalPnl.toFixed(2), 'trade', mq.trading.stats.entries, mq.trading.stats.totalPnl.toFixed(2), 'z', mq.today.z.toFixed(2));
 }
+
+if (failed) { console.error(failed + ' check(s) failed'); process.exit(1); }
+console.log('All checks passed');
