@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two stocks, one leash — Pairs trading explained with KO &amp; PEP</title>
+<meta name="description" content="An interactive, beginner-friendly explainer of pairs trading (statistical arbitrage) using real daily prices of Coca-Cola (KO) and PepsiCo (PEP), 2015–2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#pair">Skip to the story</a>
+<div class="progress" aria-hidden="true"><i id="readbar"></i></div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#top" aria-label="Pairs Lab, back to top">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
+      <span class="brand-name">Pairs Lab</span><span class="brand-pair">KO × PEP</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#pair">The pair</a>
+      <a href="#zscore">z-score</a>
+      <a href="#shorting">Shorting</a>
+      <a href="#fit">Fit</a>
+      <a href="#leash">Leash test</a>
+      <a href="#spread">Spread</a>
+      <a href="#strategy">Strategy</a>
+      <a href="#breaks">Breaks</a>
+      <a href="#today">Today</a>
+      <a href="#playground">Playground</a>
+      <a href="#glossary">Glossary</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- ============================================================ HERO -->
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="kicker">Interactive explainer · Pairs trading</p>
+      <h1>Two stocks,<br><em>one leash.</em></h1>
+      <p class="lede">Bet on the <strong>gap</strong> between two similar stocks, not on the market.</p>
+      <p class="hero-p">Coca-Cola and PepsiCo sell drinks to the same people, so their share prices mostly wander together. Pairs trading is the craft of betting on the <em>distance</em> between them — and this is the story of what happens when that distance stops coming back.</p>
+      <div class="hero-cta">
+        <a class="btn btn-ink" href="#pair">Start the story <span aria-hidden="true">↓</span></a>
+        <a class="btn btn-ghost" href="#playground">Skip to the playground</a>
+      </div>
+      <ul class="hero-facts">
+        <li><b id="h-days">3,009</b><span>trading days · 2015 → latest close</span></li>
+        <li><b id="h-retcorr">0.71</b><span>daily-return correlation, formation period</span></li>
+        <li><b id="h-formpnl">+$2.53</b><span id="h-formlab">learned in 2015–19 (in-sample)</span></li>
+        <li><b id="h-tradepnl" class="neg">−$32.63</b><span id="h-tradelab">earned 2020–26 (out-of-sample)</span></li>
+      </ul>
+    </div>
+    <div class="hero-art card">
+      <div id="hero-anim" class="hero-anim" role="img" aria-label="Animation: two price lines for Coca-Cola and PepsiCo wander up and down together while the gap between them opens and closes."></div>
+      <p class="art-cap"><span class="key ko"><i></i>KO</span><span class="key pep"><i></i>PEP</span><span class="art-note">Two linked prices. The shaded band is the gap.</span></p>
+    </div>
+  </div>
+  <div class="wrap">
+    <p class="disclaimer"><b>Educational simulation.</b> Not investment advice. No trading costs, slippage or borrowing fees are included.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 4.2 WHY COKE & PEPSI -->
+<section class="sec" id="pair">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow"><span>01</span> The pair</p>
+      <h2>Why Coke and Pepsi?</h2>
+      <p class="plain"><b>In plain English:</b> Coke and Pepsi sell drinks to the same people, so their share prices tend to move together. Pairs trading doesn’t bet on which stock wins — it bets on the <em>distance</em> between them.</p>
+    </header>
+
+    <div class="lead-grid">
+      <div class="prose">
+        <p>Both companies sell soft drinks and snacks to the same shoppers, in the same countries, fighting for the same shelf space. When consumers feel flush, both sell more; when sugar or aluminium gets dearer, both feel it. It is no surprise their stocks are cut from similar cloth.</p>
+        <p><strong>Correlation</strong> measures how closely two things move together, on a scale from −1 (always opposite) to +1 (always the same). A <strong>daily return</strong> is simply one day’s percentage price change — a $50 stock closing at $51 is a +2% return. In 2015–2019, the correlation of KO and PEP daily returns was <strong class="ko">0.71</strong>: on most days they wiggled the same way.</p>
+        <p>Below, both prices are <strong>rebased to 100</strong> at the end of 2014, so they start at the same height. They climb together until 2019 — then Coke keeps going and Pepsi stalls. That widening distance is what this whole page is about.</p>
+        <p><strong>Two periods, shown on every timeline chart:</strong> the <strong>formation period</strong> (2015–2019) is where we learn the relationship — <em>in-sample</em>, because we fit the rules on that same data. The <strong>trading period</strong> (2020 → today) is where we test those rules on prices they never saw — <em>out-of-sample</em>. Everything before 2020 is a rehearsal.</p>
+      </div>
+      <aside class="stat-stack" aria-label="Key numbers">
+        <div class="stat-card">
+          <span class="stat-num ko" id="sc-retcorr">0.71</span>
+          <span class="stat-lab" id="sc-retlab">correlation of daily returns, 2015–2019</span>
+          <span class="stat-sub">+1 = always together · 0 = no link · −1 = always opposite</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num" id="sc-pricecorr">0.96</span>
+          <span class="stat-lab">correlation of the two price levels</span>
+          <span class="stat-sub">Higher partly because both simply trended upward — a reason to be careful with correlation.</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num"><span class="ko" id="sc-growa">3.2×</span> <small>vs</small> <span class="pep" id="sc-growb">2.1×</span></span>
+          <span class="stat-lab">growth since end-2014, dividends reinvested</span>
+          <span class="stat-sub" id="sc-growth-sub">KO $29.11 → $93.38 · PEP $65.26 → $139.37</span>
+        </div>
+      </aside>
+    </div>
+
+    <figure class="chart-card" id="pair-card">
+      <figcaption class="chart-head">
+        <div>
+          <h3>They rose together for years — then Coke kept going and Pepsi stalled.</h3>
+          <p>Both share prices rebased to 100 on 31 Dec 2014 (dividends and splits folded in, US dollars).</p>
+        </div>
+        <div class="legend" id="pair-legend"></div>
+      </figcaption>
+      <div class="chart-host" id="pair-chart"></div>
+      <p class="chart-foot">Prices are <span class="term" data-term="adjusted">adjusted closing prices</span> from Yahoo Finance. A <span class="term" data-term="correlation">correlation</span> of 0.71 says they often wiggle together; it does <em>not</em> say the gap between them must stay small. For that, we need <span class="term" data-term="cointegration">cointegration</span> — and two dogs.</p>
+    </figure>
+
+    <div class="callout-row">
+      <p class="callout"><b>Same industry, same customers, same risks — so their prices should stay linked.</b> “Should” is doing heavy lifting in that sentence. Two dogs that usually walk side by side can still wander apart. Hold that thought until the leash test.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 4.3 Z-SCORE EXPLAINER -->
+<section class="sec alt" id="zscore">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow"><span>02</span> The ruler</p>
+      <h2>What is a z-score?</h2>
+      <p class="plain"><b>In plain English:</b> A z-score tells you how unusual today’s number is compared with its own recent history — measured in “typical wiggles” (standard deviations), not in dollars.</p>
+    </header>
+
+    <div class="lead-grid">
+      <div class="prose">
+        <p>Start with a <strong>spread</strong>: one number built from two prices. For Coke and Pepsi it is <code>spread = KO price − 0.345 × PEP price</code>. Today that is $93.38 − 0.345 × $139.37 = <strong>$45.32</strong>. (Where 0.345 comes from is the story of the next two sections; for now it is just a fixed multiplier.)</p>
+        <p>To judge whether $45.32 is high or low, you need context. Look at the <strong>last 60 trading days</strong> (a <strong>rolling window</strong>: each day, the block of the most recent 60 days slides forward by one). The <strong>average</strong> spread was <strong>$46.53</strong>. The typical distance of a day’s spread from that average — the <strong>standard deviation</strong>, written σ (“sigma”) — was <strong>$2.02</strong>. So a normal day sits about ±$2.02 from the average.</p>
+        <p>Now the z-score puts those together:</p>
+        <p class="inline-formula">z = (spread − average) ÷ standard deviation = (45.32 − 46.53) ÷ 2.02 = <b>−0.60</b></p>
+        <p>Read it out loud: <em>“today’s gap is 0.6 typical wiggles below its recent average.”</em> That is perfectly ordinary — no signal.</p>
+        <p><strong>Why ±2 matters.</strong> When a number wiggles around an average without a trend, most days land near the middle: about <strong>68%</strong> of days within ±1σ, about <strong>95%</strong> within ±2σ, and almost all within ±3σ. Drawn as a histogram, that is the familiar bell curve. A z-score of +2 means “further from normal than roughly 95% of days”. When the spread’s z reaches ±2, the strategy starts paying attention; at ±4 it assumes the rubber band has snapped.</p>
+        <p class="muted-note">This is also where <strong>mean reversion</strong> gets its name: the habit of a stretched value to drift back toward its average. The next few sections are about when that habit is real — and when it is an illusion.</p>
+      </div>
+
+      <div class="card z-widget" aria-label="Interactive z-score explainer">
+        <div class="zw-head">
+          <div>
+            <h3 class="zw-title">Drag “today’s spread”</h3>
+            <p class="zw-sub" id="zs-window-note">60-day average &amp; σ, latest close</p>
+          </div>
+          <span class="verdict" id="zs-verdict">Normal</span>
+        </div>
+        <div class="chart-host" id="z-hist"></div>
+        <div class="zw-slider">
+          <label for="zs-slider">Today’s spread: <b id="zs-spread-val">$45.32</b></label>
+          <input type="range" id="zs-slider" min="36.45" max="56.61" step="0.01" value="45.32" aria-describedby="zs-note">
+          <div class="zw-ends"><span id="zs-min">−5σ · $36.45</span><span id="zs-max">+5σ · $56.61</span></div>
+        </div>
+        <div class="formula" aria-live="polite">
+          <span class="fz">z</span><span class="feq">=</span>
+          <span class="frac"><span class="num"><span id="zs-spread">45.32</span> − <span id="zs-mean">46.53</span></span><span class="den"><span id="zs-sd">2.02</span></span></span>
+          <span class="feq">=</span>
+          <span class="frac"><span class="num"><span id="zs-num">−1.21</span></span><span class="den">2.02</span></span>
+          <span class="feq">=</span><span class="fz fz-big" id="zs-z">−0.60</span>
+        </div>
+        <p class="zw-note" id="zs-note">Within ±1σ: an ordinary day. The gap is not stretched.</p>
+        <p class="zw-rare" id="zs-rare"></p>
+      </div>
+    </div>
+
+    <div class="legend-row">
+      <span class="lg-item"><i class="lg-box" style="background:#B8C3D3"></i>last 250 days, inside ±1σ</span>
+      <span class="lg-item"><i class="lg-box" style="background:#93A5BF"></i>±1σ to ±2σ</span>
+      <span class="lg-item"><i class="lg-box" style="background:#E9B65A"></i>±2σ to ±3σ — stretched</span>
+      <span class="lg-item"><i class="lg-box" style="background:#DC9640"></i>beyond ±3σ — extreme</span>
+      <span class="lg-item"><i class="lg-line" style="background:#1A1C1F"></i>bell curve (normal shape)</span>
+      <span class="lg-item"><i class="lg-line dashed" style="background:#C98A12"></i>±2σ lines</span>
+    </div>
+    <p class="chart-foot">Histogram of the spread’s z-scores over the <strong>last 250 trading days</strong> (60-day rolling average and σ). Recent months leaned positive — lots of +1 to +3 days — because the gap kept climbing; more on that in <a href="#breaks">When the relationship breaks</a>. The bell curve is the textbook normal shape for comparison.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 4.4 SHORTING / HEDGE RATIO -->
+<section class="sec" id="shorting">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow"><span>03</span> The two legs</p>
+      <h2>Long, short, and the hedge ratio</h2>
+      <p class="plain"><b>In plain English:</b> A pair trade is two bets made as one: buy one stock, and sell the other short. If you balance the two sides properly, ordinary market moves cancel out and only the gap between them is left.</p>
+    </header>
+
+    <div class="def-grid">
+      <article class="def-card long-card">
+        <div class="def-top"><span class="pill pill-long">▲ LONG</span><h3>Going long = buying</h3></div>
+        <p>You buy a share and own it. You make money if the price <strong>rises</strong>; you lose if it falls.</p>
+        <div class="def-example"><span>Buy 1 KO at <b>$60</b> → it rises to <b>$62</b></span><b class="pos">+$2.00</b></div>
+        <div class="def-example"><span>…instead it falls to <b>$57</b></span><b class="neg">−$3.00</b></div>
+      </article>
+      <article class="def-card short-card">
+        <div class="def-top"><span class="pill pill-short">▼ SHORT</span><h3>Going short = selling what you borrowed</h3></div>
+        <p>You <strong>borrow</strong> a share from your broker and sell it at today’s price. Later you must buy a share back and return it. You make money if the price <strong>falls</strong> — you sell high, buy back low.</p>
+        <div class="def-example"><span>Short 1 KO at <b>$60</b> → it falls to <b>$58</b>: buy back for $58, return it</span><b class="pos">+$2.00</b></div>
+        <div class="def-example"><span>…instead it rises to <b>$65</b>: buy back for $65</span><b class="neg">−$5.00</b></div>
+        <p class="def-warn">Two things to know about shorting: a price can rise without limit, so a short loss is theoretically unlimited — and you usually pay a fee to borrow the shares. <strong>Neither is modelled on this page.</strong></p>
+      </article>
+    </div>
+
+    <div class="prose narrow">
+      <p><strong>P&amp;L</strong> means profit and loss, in dollars. On a long leg, P&amp;L = (price now − price at entry) × shares. On a short leg it is the same with the sign flipped: (price at entry − price now) × shares.</p>
+      <p><strong>The package, and the hedge ratio β.</strong> Do both at once and you own a <em>package</em>: <strong>1 KO share against β PEP shares, in opposite directions.</strong> β (the <strong>hedge ratio</strong>) is chosen so the two legs’ shared moves cancel. If PEP moves $1 and KO tends to move $0.345 with it, then holding 0.345 PEP shares against 1 KO share makes the two P&amp;Ls offset: PEP +$1 → long leg +$0.345; KO +$0.345 → short leg −$0.345; net $0. The hedge ratio learned from 2015–2019 is <strong>β = 0.345</strong> — about $52 worth of Pepsi against $60 of Coke. <em>To hedge</em> just means to take an offsetting position that cancels part of the risk.</p>
+    </div>
+
+    <div class="card ticket" id="ticket">
+      <div class="tk-head">
+        <div>
+          <h3 class="tk-title" id="tt-title">Trade ticket: one KO / PEP package</h3>
+          <p class="tk-sub">Nudge either price and watch each leg — and the whole package — make or lose money.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Choose which side of the spread to take" id="tt-direction">
+          <button type="button" class="seg-btn is-on" data-dir="short" aria-pressed="true">Short the spread</button>
+          <button type="button" class="seg-btn" data-dir="long" aria-pressed="false">Long the spread</button>
+        </div>
+      </div>
+
+      <div class="tk-entry">
+        <span class="tk-entry-lab">Entry prices (fixed):</span>
+        <span><span id="tt-e1">KO</span> <b>$60.00</b></span>
+        <span><span id="tt-e2">PEP</span> <b>$150.00</b></span>
+        <span>β = <b class="js-beta">0.345</b> <span id="tt-b-lab">PEP</span> shares per <span id="tt-a-lab">KO</span> share</span>
+      </div>
+
+      <div class="tk-legs">
+        <div class="tk-leg" id="tt-leg1">
+          <div class="tk-leg-head"><span class="pill" id="tt-leg1-badge">▼ SHORT</span><span class="tk-tkr ko" id="tt-t1">KO</span><span class="tk-shares" id="tt-leg1-shares">× 1 share</span></div>
+          <div class="tk-price-row">
+            <button type="button" class="nudge" data-leg="1" data-step="-1" aria-label="KO price down $1">−$1</button>
+            <div class="tk-price"><span class="tk-price-lab">price now</span><b id="tt-leg1-price">$60.00</b></div>
+            <button type="button" class="nudge" data-leg="1" data-step="1" aria-label="KO price up $1">+$1</button>
+          </div>
+          <div class="tk-leg-pnl"><span>Leg P&amp;L</span><b id="tt-leg1-pnl">$0.00</b></div>
+        </div>
+
+        <div class="tk-leg" id="tt-leg2">
+          <div class="tk-leg-head"><span class="pill" id="tt-leg2-badge">▲ LONG</span><span class="tk-tkr pep" id="tt-t2">PEP</span><span class="tk-shares" id="tt-leg2-shares">× 0.345 shares</span></div>
+          <div class="tk-price-row">
+            <button type="button" class="nudge" data-leg="2" data-step="-1" aria-label="PEP price down $1">−$1</button>
+            <div class="tk-price"><span class="tk-price-lab">price now</span><b id="tt-leg2-price">$150.00</b></div>
+            <button type="button" class="nudge" data-leg="2" data-step="1" aria-label="PEP price up $1">+$1</button>
+          </div>
+          <div class="tk-leg-pnl"><span>Leg P&amp;L</span><b id="tt-leg2-pnl">$0.00</b></div>
+        </div>
+
+        <div class="tk-net" aria-live="polite">
+          <span class="tk-net-lab" id="tt-net-label">Package P&amp;L</span>
+          <b class="tk-net-val" id="tt-net">$0.00</b>
+          <span class="tk-net-sub" id="tt-net-sub">per package: 1 KO vs β PEP</span>
+        </div>
+      </div>
+
+      <div class="tk-gaprow">
+        <span>Gap at entry <b id="tt-gap-entry">$8.27</b></span>
+        <span>Gap now <b id="tt-gap-now">$8.27</b></span>
+        <span>Change in gap <b id="tt-gap-change">$0.00</b></span>
+        <span class="tk-gapnote" id="tt-gapnote">gap = KO − β × PEP</span>
+      </div>
+
+      <div class="tk-bars" id="tt-bars" aria-hidden="true"></div>
+
+      <div class="tk-story-row">
+        <p class="tk-story" id="tt-story" aria-live="polite"></p>
+        <div class="tk-presets">
+          <button type="button" class="btn btn-sm btn-ghost" id="tt-preset-example">Worked example: KO $58, PEP $148</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="tt-preset-market">Pure market move: PEP +$5, KO +$1.72</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="tt-reset">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout-row">
+      <p class="callout big"><b>The market going up or down mostly cancels out. You only make or lose money on the relative move.</b> When PEP jumps $5 and KO moves the $1.72 that β predicts, the two legs offset to roughly zero. When KO moves <em>more</em> (or less) than β × PEP, the gap changes — and that is the only thing the package pays for.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 4.5 REGRESSION -->
+<section class="sec alt" id="fit">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow"><span>04</span> The fit</p>
+      <h2>Learning the relationship: regression</h2>
+      <p class="plain"><b>In plain English:</b> Regression draws the one straight line that best describes how KO’s price has moved with PEP’s. The line’s slope is the hedge ratio β, and R² tells you how tightly the dots hug it.</p>
+    </header>
+
+    <div class="lead-grid">
+      <div class="prose">
+        <p>Take every trading day from 2015 to 2019 and plot the pair of prices: Pepsi on the horizontal axis, Coke on the vertical. Each dot is one day. The cloud slopes up — when Pepsi was expensive, Coke usually was too.</p>
+        <p><strong>Ordinary least squares (OLS) regression</strong> finds the straight line that minimises the total <em>squared</em> vertical distance from the dots to the line:</p>
+        <p class="inline-formula">KO = α + β × PEP</p>
+        <p>Fitted on all 1,258 trading days of 2015–2019, the line is <strong>KO = 5.45 + 0.345 × PEP</strong>. Read it like a recipe: every $1 Pepsi moves, Coke tends to move <strong>$0.345</strong> in the same direction. If Pepsi cost $0, the line predicts Coke at <strong>$5.45</strong> — that’s α, the intercept, just the line’s height where it starts.</p>
+        <p>The vertical distance from a dot to the line is its <strong>residual</strong> — the move that day that Pepsi’s price did not explain. The residuals are the “gap” the line misses.</p>
+        <p><strong>R²</strong> runs from 0 to 1 and reports what share of the variation in Coke’s price level is explained by Pepsi’s price: <strong>0.92</strong> means 92%. Tight.</p>
+        <p><strong>And β is the hedge ratio.</strong> For every 1 KO share you hold on one side, hold 0.345 PEP shares on the other, and the moves the two stocks share cancel. What’s left is the part they don’t share — the gap.</p>
+        <p class="muted-note">A warning before you fall in love with R² = 0.92: both prices trend upward, and two unrelated stocks that both rise can still show a high R². A good fit describes the past; it doesn’t prove the gap will be pulled back. For that we need the leash test.</p>
+      </div>
+      <aside class="stat-stack">
+        <div class="stat-card"><span class="stat-num">α = $5.45</span><span class="stat-lab">intercept — the line’s starting height</span><span class="stat-sub">KO = 5.45 + 0.345 × PEP</span></div>
+        <div class="stat-card"><span class="stat-num ko">β = 0.345</span><span class="stat-lab">hedge ratio — slope of the line</span><span class="stat-sub">0.345 PEP shares for each 1 KO share, opposite direction</span></div>
+        <div class="stat-card"><span class="stat-num">R² = 0.92</span><span class="stat-lab">share of KO’s price variation explained by PEP</span><span class="stat-sub">1,258 trading days · 2015–2019 (in-sample)</span></div>
+      </aside>
+    </div>
+
+    <figure class="chart-card">
+      <figcaption class="chart-head">
+        <div>
+          <h3>A straight line explains 92% of Coke’s price level in 2015–2019.</h3>
+          <p>Each dot is one trading day: PEP price on the horizontal axis, KO price on the vertical. The line is the OLS fit.</p>
+        </div>
+        <div class="chart-tools">
+          <label class="check"><input type="checkbox" id="resid-toggle"> <span>Show the gaps (residuals)</span></label>
+          <div class="legend" id="fit-legend"></div>
+        </div>
+      </figcaption>
+      <div class="chart-host" id="scatter-host"></div>
+      <p class="chart-foot" id="fit-foot"></p>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ 4.6 COINTEGRATION -->
+<section class="sec" id="leash">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow"><span>05</span> The leash test</p>
+      <h2>Cointegration: is there really a leash?</h2>
+      <p class="plain"><b>In plain English:</b> Two stocks can move together and still drift apart for years. Cointegration asks whether the gap between them is actually pulled back toward normal — like two dogs on one leash — or whether they merely happen to be walking the same way.</p>
+    </header>
+
+    <div class="lead-grid">
+      <div class="prose">
+        <p>A correlation of 0.71 says KO and PEP often step in the same direction. It says nothing about whether the gap can wander off and stay away. <strong>Cointegration</strong> is the leash: if the gap is cointegrated, stretching it creates a pull back toward normal. Traders call that pull <strong>mean reversion</strong>.</p>
+        <p>The standard check is the <strong>Engle–Granger test</strong> (1987):</p>
+        <ol class="steps">
+          <li><b>Fit the relationship</b> on the formation period: KO = α + β × PEP, by regression.</li>
+          <li><b>Collect the residuals</b> — each day’s gap the line missed.</li>
+          <li><b>Test the gap.</b> Does it behave like a rubber band (a big gap today tends to be followed by smaller gaps) or like a random walk (it drifts wherever it likes)?</li>
+        </ol>
+        <p><strong>The p-value</strong> answers one question: <em>if there were no leash and the gap really were a random walk, how often would we see a test statistic at least this friendly to mean reversion?</em> Smaller is better. By convention the bar is <strong>5% (0.05)</strong>: below it, we reject “no leash” and call the pair cointegrated. Above it, we cannot claim a leash.</p>
+      </div>
+      <div class="stat-stack">
+        <div class="stat-card"><span class="stat-num">0.089</span><span class="stat-lab">formation-period p-value (needs &lt; 0.05)</span><span class="stat-sub">≈ an 8.9% chance of seeing a gap this eager to snap back, if there were no leash at all.</span></div>
+        <div class="stat-card warn"><span class="stat-num">Yellow</span><span class="stat-lab">the rubber band was already weak in 2015–2019</span><span class="stat-sub">It hints at mean reversion (passes at 10%) but fails the usual 5% bar.</span></div>
+      </div>
+    </div>
+
+    <div class="leash-grid">
+      <div class="card analog">
+        <div class="analog-svg" id="dog-leash" aria-hidden="true"></div>
+        <h3>Two dogs on one leash</h3>
+        <p><b>Cointegrated.</b> The dogs wander — sniffing left and right — but the distance between them can only stretch so far before the leash pulls them back together. The <em>gap</em> is stable even though both prices wander. This is what a pairs trader wants.</p>
+      </div>
+      <div class="card analog">
+        <div class="analog-svg" id="dog-free" aria-hidden="true"></div>
+        <h3>Two dogs walking near each other</h3>
+        <p><b>Correlated, not cointegrated.</b> They usually head the same way because they’re interested in the same things. But there is no leash: one can catch a scent and wander off for years while the other keeps going. High correlation alone does not bring the gap back.</p>
+      </div>
+    </div>
+
+    <div class="result-grid">
+      <div class="card result-card" id="coint-card">
+        <div class="res-head">
+          <span class="res-kicker">Engle–Granger test · formation period</span>
+          <span class="verdict" id="leash-badge">Weak</span>
+        </div>
+        <p class="res-sentence" id="coint-sentence"></p>
+        <div class="res-stats">
+          <div><span>Test statistic</span><b id="coint-t">−3.10</b><small>more negative = stronger evidence</small></div>
+          <div><span>p-value</span><b id="coint-p">0.089</b><small>bar: below 0.05</small></div>
+          <div><span>5% critical value</span><b id="coint-cv5">−3.34</b><small>need stat &lt; −3.34</small></div>
+          <div><span>1% / 10% cutoffs</span><b id="coint-cv110">−3.91 / −3.05</b><small>for context</small></div>
+        </div>
+        <div class="pscale" id="pscale" aria-hidden="true"></div>
+        <p class="res-verdict" id="coint-verdict"></p>
+        <p class="res-naive" id="adf-naive"></p>
+      </div>
+      <div class="card hl-card">
+        <div class="res-head"><span class="res-kicker">Half-life of mean reversion</span><b class="hl-big" id="coint-hl">44 days</b></div>
+        <p class="hl-p">If the gap is stretched away from its average, how long until <em>half</em> of that stretch is gone? Regress each day’s change in the spread on yesterday’s spread: the slope is <b id="hl-theta">θ = −0.0156</b>. Half-life = −ln 2 ÷ θ = <b id="hl-days">44 trading days</b> — about two months.</p>
+        <div class="chart-host" id="hl-host"></div>
+        <p class="chart-foot" id="hl-note">That is slow. A trade that waits for the gap to close half-way can sit for months — plenty of time for the relationship itself to change.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================ 4.7 SPREAD & Z -->
+<section class="sec alt" id="spread">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow"><span>06</span> The gap meter</p>
+      <h2>The spread and its z-score</h2>
+      <p class="plain"><b>In plain English:</b> Every day we measure the gap (KO minus β × PEP), compare it with its recent average, and turn it into a z-score. The z-score is the gauge the strategy reads.</p>
+    </header>
+
+    <div class="prose narrow">
+      <p>We hold β fixed at the value learned in 2015–2019 — <strong>0.345</strong> — and define the spread every trading day: <code>spread = KO − 0.345 × PEP</code>. Today: $93.38 − 0.345 × $139.37 = <strong>$45.32</strong>. Then, for each day, a <strong>60-day rolling mean μ</strong> (what counts as “normal” lately), a <strong>rolling standard deviation σ</strong> (the typical daily wiggle), and <code>z = (spread − μ) ÷ σ</code>. When the spread is $2 above its average and σ is $2, z is about +1; $4 above, about +2.</p>
+    </div>
+
+    <div class="formula-row">
+      <div class="fcard"><span class="fnum">1</span><b>Spread</b><code>spread = KO − 0.345 × PEP</code><p>The gap, in dollars. A number that should hover around a stable level.</p></div>
+      <div class="fcard"><span class="fnum">2</span><b>Rolling average &amp; σ</b><code>μ, σ over the last 60 trading days</code><p>The ruler: what counts as normal lately, and how big a normal wiggle is.</p></div>
+      <div class="fcard"><span class="fnum">3</span><b>z-score</b><code>z = (spread − μ) ÷ σ</code><p>How many typical wiggles today sits from normal. +2 = stretched high.</p></div>
+    </div>
+
+    <figure class="chart-card" id="spread-card">
+      <figcaption class="chart-head">
+        <div>
+          <h3>The gap idled around $2–$8 for nine years — then climbed to $45.</h3>
+          <p>Top: the spread (KO − 0.345 × PEP) with its 60-day average and ±2σ band. Bottom: the z-score the strategy reads. Same time axis for both.</p>
+        </div>
+        <div class="chart-tools">
+          <button type="button" class="btn btn-sm btn-ghost js-reset-zoom" hidden>Reset zoom</button>
+          <div class="legend" id="spread-legend"></div>
+        </div>
+      </figcaption>
+      <div class="chart-host" id="spread-host"></div>
+      <p class="chart-foot"><b>Drag across either chart to zoom into a stretch of time</b> (the charts further down follow); double-click or press “Reset zoom” to see the whole history. Cream band = formation period (2015–2019, in-sample). Blue band = trading period (2020 → today, out-of-sample). Click <a href="#glossary">any dotted term</a> for a definition.</p>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ 4.8 STRATEGY -->
+<section class="sec" id="strategy">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow"><span>07</span> The strategy</p>
+      <h2>The strategy in action</h2>
+      <p class="plain"><b>In plain English:</b> Wait until the z-score is stretched past +2 or −2, bet that the gap will close, and get out when the z-score comes back near zero — or cut the loss if the gap keeps stretching.</p>
+    </header>
+
+    <div class="rule-grid">
+      <article class="rule-card r-short">
+        <div class="rule-sig"><span class="mk-ico down" aria-hidden="true">▼</span><span class="rule-z">z &gt; +2</span></div>
+        <h3>Open SHORT the spread</h3>
+        <p>Coke is unusually <b>expensive</b> relative to Pepsi. <b>Sell short 1 KO</b> and <b>buy β PEP</b>. Profit if the gap narrows.</p>
+      </article>
+      <article class="rule-card r-long">
+        <div class="rule-sig"><span class="mk-ico up" aria-hidden="true">▲</span><span class="rule-z">z &lt; −2</span></div>
+        <h3>Open LONG the spread</h3>
+        <p>Coke is unusually <b>cheap</b> relative to Pepsi. <b>Buy 1 KO</b> and <b>sell short β PEP</b>. Profit if the gap widens back.</p>
+      </article>
+      <article class="rule-card r-exit">
+        <div class="rule-sig"><span class="mk-ico dot" aria-hidden="true">●</span><span class="rule-z">|z| &lt; 0.5</span></div>
+        <h3>Exit — “reverted”</h3>
+        <p>The gap has come back close to its recent average. Close both legs and take the profit (or the loss).</p>
+      </article>
+      <article class="rule-card r-stop">
+        <div class="rule-sig"><span class="mk-ico stop" aria-hidden="true">×</span><span class="rule-z">|z| &gt; 4</span></div>
+        <h3>Stop-loss</h3>
+        <p>The gap kept stretching instead of snapping back — assume the relationship may be breaking. Close both legs. A <b>stop-loss</b> is an automatic exit that caps how much a losing trade can cost.</p>
+      </article>
+    </div>
+    <p class="rule-note"><b>The fine print:</b> one package at a time (1 KO share against β PEP shares, β frozen at <span class="js-beta">0.345</span>). Signals are read at today’s close, so a position decided today earns tomorrow’s change in the spread. A stopped-out trade can re-enter the next day if z is still past ±2. Daily P&amp;L = yesterday’s position × (spread today − spread yesterday). Nothing is added for commissions, slippage or borrow fees.</p>
+
+    <figure class="chart-card" id="strat-card">
+      <figcaption class="chart-head">
+        <div>
+          <h3>Every signal on the z-score — and what one package made.</h3>
+          <p>Prices of KO and PEP (top), the z-score with its signals (middle), and cumulative P&amp;L per package (bottom). All three share one time axis.</p>
+        </div>
+        <div class="chart-tools">
+          <button type="button" class="btn btn-sm btn-ghost js-reset-zoom" hidden>Reset zoom</button>
+          <div class="legend" id="strat-legend"></div>
+        </div>
+      </figcaption>
+      <div class="chart-host" id="strat-host"></div>
+
+      <div class="playbar">
+        <button type="button" class="btn btn-ink play-btn" id="play-btn"><span class="play-ico" id="play-ico" aria-hidden="true">▶</span><span id="play-label">Play the trading period</span></button>
+        <div class="speed" role="group" aria-label="Playback speed">
+          <span class="speed-lab">Speed</span>
+          <button type="button" class="speed-btn" data-speed="1" aria-pressed="false">1×</button>
+          <button type="button" class="speed-btn is-on" data-speed="2" aria-pressed="true">2×</button>
+          <button type="button" class="speed-btn" data-speed="4" aria-pressed="false">4×</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost" id="play-skip">Skip to end</button>
+        <span class="play-hint">Replays <b>2020 → today</b>, day by day, pausing at every signal.</span>
+      </div>
+      <div class="playcap" id="play-caption" aria-live="polite"></div>
+
+      <p class="chart-foot"><b>Click any marker</b> — red ▼ short entry, green ▲ long entry, blue ● exit, ◆ fake-reversion exit, black × stop-out — to open its trade card. Or click a row in the trade log below. During playback the lines are drawn up to the moving “today” line; hover anywhere for the numbers on any day.</p>
+    </figure>
+
+    <div class="summary-grid">
+      <div class="card summary-card">
+        <h3 class="card-title">Learning vs trading: same rules, different years</h3>
+        <div class="table-wrap">
+          <table class="sum-table" id="summary-table" aria-label="Backtest summary for formation and trading periods">
+            <thead><tr><th>Period</th><th>Entries</th><th>Win rate</th><th>Total P&amp;L</th><th>Days in market</th><th>Stops</th><th>Fake reversions</th></tr></thead>
+            <tbody id="summary-body"></tbody>
+          </table>
+        </div>
+        <p class="swipe-hint">Swipe the table sideways to see every column →</p>
+        <p class="tbl-note">One package = 1 KO share vs 0.345 PEP shares. P&amp;L is dollars per package, mark-to-market at each period’s last day for any trade still open. The formation row uses the β fitted on that same period (in-sample), so it flatters the strategy. The trading row is the honest test.</p>
+      </div>
+      <div class="card punch-card">
+        <h3 class="card-title">The punchline</h3>
+        <p id="strat-punch"></p>
+      </div>
+    </div>
+
+    <div class="card log-card">
+      <div class="log-head">
+        <div>
+          <h3 class="card-title">Trade log</h3>
+          <p class="log-sub">Click a column heading to sort. Click a row to open the full trade card. Hover a marker on the chart for a quick look.</p>
+        </div>
+        <div class="seg seg-sm" role="group" aria-label="Filter trades" id="log-filter">
+          <button type="button" class="seg-btn is-on" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="seg-btn" data-filter="formation" aria-pressed="false">Formation</button>
+          <button type="button" class="seg-btn" data-filter="trading" aria-pressed="false">Trading</button>
+          <button type="button" class="seg-btn" data-filter="fake" aria-pressed="false">Fake reversions</button>
+        </div>
+      </div>
+      <p class="swipe-hint">Swipe sideways to see every column →</p>
+      <div class="table-wrap log-wrap">
+        <table class="log-table" id="trade-table" aria-label="Trade log">
+          <thead><tr>
+            <th><button type="button" class="sort-btn" data-sort="id"># <i></i></button></th>
+            <th><button type="button" class="sort-btn" data-sort="entryDate">Entry date <i></i></button></th>
+            <th><button type="button" class="sort-btn" data-sort="period">Period <i></i></button></th>
+            <th><button type="button" class="sort-btn" data-sort="side">Side <i></i></button></th>
+            <th><button type="button" class="sort-btn" data-sort="entryZ">Entry z <i></i></button></th>
+            <th><button type="button" class="sort-btn" data-sort="exitDate">Exit date <i></i></button></th>
+            <th><button type="button" class="sort-btn" data-sort="exitReason">Exit reason <i></i></button></th>
+            <th><button type="button" class="sort-btn" data-sort="daysHeld">Days <i></i></button></th>
+            <th><button type="button" class="sort-btn" data-sort="pnl">P&amp;L <i></i></button></th>
+          </tr></thead>
+          <tbody id="trade-log-body"></tbody>
+        </table>
+      </div>
+      <p class="tbl-note">Days = trading days held (close of entry day to close of exit day). “Fake reversion” = exited because |z| &lt; 0.5, but the spread moved against the trade while the rolling average moved toward the spread; see <a href="#breaks">When the relationship breaks</a>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 4.9 WHEN THE RELATIONSHIP BREAKS -->
+<section class="sec alt" id="breaks">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow"><span>08</span> When the leash snaps</p>
+      <h2>When the relationship breaks</h2>
+      <p class="plain"><b>In plain English:</b> A pairs trade only works while the relationship holds. You have to keep re-testing it on recent data — and when the test says the leash is gone, the careful move is to stop trading the pair.</p>
+    </header>
+
+    <div class="prose narrow">
+      <p>Here is the uncomfortable part. The formation-period test already only managed p = 0.089 — a yellow light. So keep checking. Re-run the same Engle–Granger test on a <strong>rolling 2-year window</strong> (504 trading days), refreshed every 21 trading days. If the leash were real, recent windows should keep passing p &lt; 0.05.</p>
+    </div>
+
+    <figure class="chart-card">
+      <figcaption class="chart-head">
+        <div>
+          <h3>Coke tracked its fitted value for years — then pulled away.</h3>
+          <p>Actual KO price against the value the 2015–2019 relationship implies: fitted KO = 5.45 + 0.345 × PEP. When the dashed line drifts far from the red one, the gap is no longer coming back.</p>
+        </div>
+        <div class="legend" id="fitted-legend"></div>
+      </figcaption>
+      <div class="chart-host" id="fitted-host"></div>
+      <p class="chart-foot" id="fitted-foot"></p>
+    </figure>
+
+    <figure class="chart-card">
+      <figcaption class="chart-head">
+        <div>
+          <h3>The leash test, re-run on every 2-year window.</h3>
+          <p><span id="roll-count">120</span> rolling windows of 504 trading days (~2 years), re-tested every 21 trading days. Top: the p-value — only a reading below the green 0.05 line passes. Bottom: the hedge ratio β re-estimated over the same windows.</p>
+        </div>
+        <div class="legend" id="rolling-legend"></div>
+      </figcaption>
+      <div class="chart-host" id="rolling-host"></div>
+      <p class="chart-foot" id="rolling-foot"></p>
+    </figure>
+
+    <figure class="chart-card" id="fake-card">
+      <figcaption class="chart-head">
+        <div>
+          <h3>“It reverted” — but only because the average moved.</h3>
+          <p>A rolling average eventually catches up to a drifting spread. When it does, the z-score falls back near zero even though the gap never closed. The exit rule books a “reversion”; the trade books a loss.</p>
+        </div>
+        <div class="chips" id="fake-chips" role="group" aria-label="Choose a fake-reversion example"></div>
+      </figcaption>
+      <div class="chart-host" id="fake-host"></div>
+      <div class="fake-callout" id="fake-callout"></div>
+      <p class="chart-foot" id="fake-foot"></p>
+    </figure>
+
+    <div class="lessons">
+      <h3 class="lessons-title">Four lessons this pair teaches the hard way</h3>
+      <div class="lesson-grid">
+        <article class="lesson"><span class="lesson-n">1</span><h4>Re-test the leash, not just the fit</h4><p id="ls-1-p">A p-value from 2019 describes 2015–2019. Rolling 2-year windows show the relationship fading: only <b>1</b> of <b>120</b> windows passed at 5% — the window ending <b>10 Feb 2022</b>. None since.</p></article>
+        <article class="lesson"><span class="lesson-n">2</span><h4>Trust out-of-sample, not the backstory</h4><p id="ls-2-p">Same rules, same β: <b class="pos">+$2.53</b> in the formation period it was fitted on, <b class="neg">−$32.63</b> on the years it had never seen. R² = 0.92 described the past beautifully.</p></article>
+        <article class="lesson"><span class="lesson-n">3</span><h4>Respect the stop-loss</h4><p id="ls-3-p">Stops capped the 2020 crash damage at −$2.78 and −$1.48. Without a stop, a stretched gap can keep stretching: the 2026 short sat <b>150</b> trading days and lost <b class="neg">$21.03</b> before “reverting” was declared. Of 29 out-of-sample trades, <b>11</b> exited that way — all losers.</p></article>
+        <article class="lesson"><span class="lesson-n">4</span><h4>When the test fails, stand aside</h4><p id="ls-4-p">A z-score of +2 only says the gap is wide <em>versus its recent average</em>. Without a leash, wide can get wider. Since early 2022 the test has failed in every window — which is exactly when the strategy’s losses piled up.</p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 4.10 TODAY -->
+<section class="sec" id="today">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow"><span>09</span> Today</p>
+      <h2>What the screen says today</h2>
+      <p class="plain"><b>In plain English:</b> <span id="today-plain">Here is the same checklist applied to the latest day in the data. There is no signal — and the relationship test fails, so a careful trader would stay out.</span></p>
+    </header>
+
+    <div class="card today-main">
+      <div class="today-date-row">
+        <div><span class="res-kicker">Latest close in the data</span><b class="today-date" id="today-date">18 Dec 2026</b></div>
+        <span class="today-params" id="today-params"></span>
+      </div>
+      <div class="today-stats">
+        <div><span>KO close</span><b class="ko" id="today-ko">$93.38</b></div>
+        <div><span>PEP close</span><b class="pep" id="today-pep">$139.37</b></div>
+        <div><span>Spread <small>KO − β × PEP</small></span><b id="today-spread">$45.32</b></div>
+        <div><span>Rolling average <small id="today-mean-lab">60 days</small></span><b id="today-mean">$46.53</b></div>
+        <div><span>Rolling σ <small id="today-sd-lab">60 days</small></span><b id="today-sd">$2.02</b></div>
+        <div class="hi"><span>z-score</span><b id="today-z">−0.60</b></div>
+      </div>
+      <div id="gauge-host" class="gauge-host"></div>
+      <div class="today-verdict-row">
+        <div class="tv">
+          <span class="tv-lab">Signal today</span>
+          <span class="verdict" id="today-signal">No signal</span>
+          <p id="today-signal-note"></p>
+        </div>
+        <div class="tv">
+          <span class="tv-lab">Relationship check</span>
+          <span class="verdict" id="today-status">Not cointegrated</span>
+          <p id="today-status-note"></p>
+        </div>
+      </div>
+      <p class="today-bottom" id="today-verdict"></p>
+    </div>
+    <p class="chart-foot">The relationship check is the rolling 2-year Engle–Granger test, recomputed every 21 trading days with the last window ending on the latest date. It does not depend on the playground’s formation date. The signal uses the current playground settings shown above.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 4.11 PLAYGROUND -->
+<section class="sec alt" id="playground">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow"><span>10</span> Playground</p>
+      <h2>Change the rules. Re-run the whole story.</h2>
+      <p class="plain"><b>In plain English:</b> Everything above was computed with one set of settings. Move any slider and every chart, number and trade on this page is recalculated instantly in your browser — no reload, no server.</p>
+    </header>
+
+    <div class="pg-grid">
+      <div class="card pg-controls">
+        <div class="ctrl ctrl-pair">
+          <div class="ctrl-top"><label for="pg-pair">Pair</label><output id="pg-pair-val">KO / PEP</output></div>
+          <select id="pg-pair">
+            <option value="KO/PEP">KO / PEP — Coca-Cola vs PepsiCo</option>
+            <option value="XOM/CVX">XOM / CVX — ExxonMobil vs Chevron</option>
+            <option value="V/MA">V / MA — Visa vs Mastercard</option>
+          </select>
+          <p class="ctrl-help" id="pg-pair-help">KO/PEP is the pair the page was written around. The others are preloaded comparisons: every interactive chart and number will follow the pair you pick.</p>
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-top"><label for="pg-entry">Entry z</label><output id="pg-entry-val">±2.00</output></div>
+          <input type="range" id="pg-entry" min="1" max="3" step="0.1" value="2">
+          <p class="ctrl-help">How stretched the z-score must be to open a trade. Lower = more trades, more noise.</p>
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-top"><label for="pg-exit">Exit z</label><output id="pg-exit-val">±0.50</output></div>
+          <input type="range" id="pg-exit" min="0" max="1" step="0.05" value="0.5">
+          <p class="ctrl-help">Close the trade when |z| falls below this. At 0 the reversion exit never fires (|z| can’t be below zero), so trades only end at the stop.</p>
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-top"><label for="pg-stop">Stop z</label><output id="pg-stop-val">±4.0</output></div>
+          <input type="range" id="pg-stop" min="3" max="6" step="0.1" value="4">
+          <label class="check"><input type="checkbox" id="pg-stop-on" checked> <span>Use the stop-loss</span></label>
+          <p class="ctrl-help">Close the trade if |z| stretches past this: assume the relationship may be breaking. Switch it off to see how deep a losing trade can run.</p>
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-top"><label for="pg-window">Rolling window <small>(mean &amp; σ)</small></label><output id="pg-window-val">60 days</output></div>
+          <input type="range" id="pg-window" min="20" max="250" step="5" value="60">
+          <p class="ctrl-help">How many trading days the spread’s rolling average and standard deviation look back over. Short = twitchy ruler; long = slow ruler.</p>
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-top"><label for="pg-formend">Formation end date</label><output id="pg-formend-val">31 Dec 2019</output></div>
+          <input type="range" id="pg-formend" min="0" max="23" step="1" value="11">
+          <div class="range-ends"><span>Mar 2017</span><span>Dec 2022</span></div>
+          <p class="ctrl-help" id="pg-formend-help">β and α are fitted on 2015-01-01 → this date; everything after is the out-of-sample trading period.</p>
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-lab" id="pg-beta-lab">Hedge ratio β</span><output id="pg-beta-val">frozen 0.345</output></div>
+          <div class="seg" role="group" aria-labelledby="pg-beta-lab" id="pg-beta">
+            <button type="button" class="seg-btn is-on" data-beta="frozen" aria-pressed="true">Frozen (learned once)</button>
+            <button type="button" class="seg-btn" data-beta="rolling" aria-pressed="false">Rolling (252 days)</button>
+          </div>
+          <p class="ctrl-help" id="pg-beta-help">Frozen: use the β learned in the formation period for every day. Rolling: re-estimate β each day from the trailing 252 trading days (about one year). Watch what happens to the spread when β itself keeps moving.</p>
+        </div>
+
+        <div class="pg-actions">
+          <button type="button" class="btn btn-ink btn-sm" id="pg-reset">Reset to defaults</button>
+          <span class="pg-dirty" id="pg-dirty" hidden>custom settings</span>
+        </div>
+      </div>
+
+      <div class="pg-live">
+        <div class="card">
+          <h3 class="card-title">Live result <span class="live-dot" aria-hidden="true"></span><span class="live-lab">updates as you drag</span></h3>
+          <div class="table-wrap">
+            <table class="sum-table" aria-label="Live backtest summary">
+              <thead><tr><th>Period</th><th>Entries</th><th>Win rate</th><th>P&amp;L</th><th>Days in mkt</th></tr></thead>
+              <tbody id="pg-summary-body"></tbody>
+            </table>
+          </div>
+          <p class="swipe-hint">Swipe the table sideways to see every column →</p>
+          <p class="pg-today-line" id="pg-today-line"></p>
+        </div>
+        <div class="card chart-card inset">
+          <figcaption class="chart-head">
+            <div>
+              <h3>Live preview: signals and cumulative P&amp;L</h3>
+              <p id="pg-preview-sub">z-score with every signal (top) and cumulative P&amp;L per package (bottom), for the current settings.</p>
+            </div>
+          </figcaption>
+          <div class="chart-host" id="pg-preview"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card compare-card">
+      <h3 class="card-title">Same defaults, three pairs — a test is not a promise</h3>
+      <div class="table-wrap">
+        <table class="sum-table" aria-label="Pair comparison with default settings">
+          <thead><tr><th>Pair</th><th>Formation p-value</th><th>Verdict at 5%</th><th>β</th><th>Formation P&amp;L</th><th>Trading P&amp;L</th></tr></thead>
+          <tbody id="compare-body"></tbody>
+        </table>
+      </div>
+      <p class="swipe-hint">Swipe the table sideways to see every column →</p>
+      <p class="tbl-note">Default settings (entry ±2, exit ±0.5, stop ±4, 60-day window, formation through 2019-12-31). The only pair that passes the cointegration test in 2015–2019, XOM/CVX, still lost money out-of-sample; V/MA made money despite failing the test. One pair over one stretch of history proves nothing either way — which is the whole point of judging on out-of-sample data and re-testing the leash.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 4.12 GLOSSARY -->
+<section class="sec" id="glossary">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow"><span>11</span> Glossary</p>
+      <h2>Every term, in plain words</h2>
+      <p class="plain"><b>In plain English:</b> Short definitions with real numbers from this page. Hover or tap any dotted term elsewhere on the page to see its definition right there.</p>
+    </header>
+    <div class="gloss-grid" id="gloss-grid"></div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div>
+      <a class="brand footer-brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i></span><span class="brand-name">Pairs Lab</span></a>
+      <p class="disclaimer"><b>Educational simulation.</b> Not investment advice. No trading costs, slippage or borrowing fees are included.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Data &amp; method</h4>
+      <p>Daily adjusted closing prices for KO, PEP, XOM, CVX, V and MA from Yahoo Finance (via <code>yfinance</code>), fetched for this page. Prices are in US dollars, adjusted for dividends and splits. Data through <b id="foot-asof">2026-12-18</b>: 3,009 trading days from 2 Jan 2015.</p>
+      <p>Formation period 2015-01-01 → 2019-12-31 (or the playground’s end date); trading period the day after → latest close. Dates are kept only when both stocks have a price.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Calculations</h4>
+      <p>OLS on price levels; Engle–Granger test = ADF on the regression residuals (lag chosen by AIC, no constant, MacKinnon 1994/2010 p-values and critical values for 2 variables); rolling 504-day tests every 21 days. Everything runs client-side in JavaScript; the test is verified against Python <code>statsmodels.tsa.stattools.coint</code>. Full-sample reference: α = 5.4487, β = 0.34486, R² = 0.9162, p = 0.0889, half-life 44.4 days.</p>
+      <p class="tiny">Built as a static page: <code>index.html</code>, <code>engine.js</code>, <code>charts.js</code>, <code>app.js</code>, <code>data/market-data.js</code>. Refresh the data with <code>data/fetch_data.py</code> then <code>data/build_data.py</code>.</p>
+    </div>
+  </div>
+</footer>
+
+<!-- trade card -->
+<dialog id="trade-dialog" class="trade-dialog" aria-labelledby="td-title">
+  <div class="td-inner">
+    <header class="td-head">
+      <div><span class="res-kicker" id="td-kicker">Trade card</span><h3 id="td-title">Short the spread</h3></div>
+      <button type="button" class="td-close" id="td-close" aria-label="Close trade card">×</button>
+    </header>
+    <div id="td-body" class="td-body"></div>
+    <footer class="td-foot">
+      <button type="button" class="btn btn-sm btn-ghost" id="td-prev">← Previous trade</button>
+      <span id="td-count" class="td-count"></span>
+      <button type="button" class="btn btn-sm btn-ghost" id="td-next">Next trade →</button>
+    </footer>
+  </div>
+</dialog>
+<div id="term-tip" class="term-tip" role="tooltip" hidden></div>
+
+<script src="data/market-data.js"></script>
+<script src="engine.js"></script>
+<script src="charts.js"></script>
+<script src="charts-extra.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
