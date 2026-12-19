@@ -79,7 +79,7 @@
       <div class="prose">
         <p>Both companies sell soft drinks and snacks to the same shoppers, in the same countries, fighting for the same shelf space. When consumers feel flush, both sell more; when sugar or aluminium gets dearer, both feel it. It is no surprise their stocks are cut from similar cloth.</p>
         <p><strong>Correlation</strong> measures how closely two things move together, on a scale from −1 (always opposite) to +1 (always the same). A <strong>daily return</strong> is simply one day’s percentage price change — a $50 stock closing at $51 is a +2% return. In 2015–2019, the correlation of KO and PEP daily returns was <strong class="ko">0.71</strong>: on most days they wiggled the same way.</p>
-        <p>Below, both prices are <strong>rebased to 100</strong> at the end of 2014, so they start at the same height. They climb together until 2019 — then Coke keeps going and Pepsi stalls. That widening distance is what this whole page is about.</p>
+        <p>Below, both prices are <strong>rebased to 100</strong> at the end of 2014, so they start at the same height. They climb together for years, with Pepsi usually a little ahead. From 2023 Pepsi slides back, while Coke keeps climbing and overtakes it in 2025. That widening distance is what this whole page is about.</p>
         <p><strong>Two periods, shown on every timeline chart:</strong> the <strong>formation period</strong> (2015–2019) is where we learn the relationship — <em>in-sample</em>, because we fit the rules on that same data. The <strong>trading period</strong> (2020 → today) is where we test those rules on prices they never saw — <em>out-of-sample</em>. Everything before 2020 is a rehearsal.</p>
       </div>
       <aside class="stat-stack" aria-label="Key numbers">
@@ -104,7 +104,7 @@
     <figure class="chart-card" id="pair-card">
       <figcaption class="chart-head">
         <div>
-          <h3>They rose together for years — then Coke kept going and Pepsi stalled.</h3>
+          <h3 id="pair-title">They rose together until 2023 — then Coke kept going and Pepsi fell back.</h3>
           <p>Both share prices rebased to 100 on 31 Dec 2014 (dividends and splits folded in, US dollars).</p>
         </div>
         <div class="legend" id="pair-legend"></div>
@@ -157,7 +157,7 @@
           <span class="fz">z</span><span class="feq">=</span>
           <span class="frac"><span class="num"><span id="zs-spread">45.32</span> − <span id="zs-mean">46.53</span></span><span class="den"><span id="zs-sd">2.02</span></span></span>
           <span class="feq">=</span>
-          <span class="frac"><span class="num"><span id="zs-num">−1.21</span></span><span class="den">2.02</span></span>
+          <span class="frac"><span class="num"><span id="zs-num">−1.21</span></span><span class="den" id="zs-sd2">2.02</span></span>
           <span class="feq">=</span><span class="fz fz-big" id="zs-z">−0.60</span>
         </div>
         <p class="zw-note" id="zs-note">Within ±1σ: an ordinary day. The gap is not stretched.</p>
@@ -198,7 +198,7 @@
         <p>You <strong>borrow</strong> a share from your broker and sell it at today’s price. Later you must buy a share back and return it. You make money if the price <strong>falls</strong> — you sell high, buy back low.</p>
         <div class="def-example"><span>Short 1 KO at <b>$60</b> → it falls to <b>$58</b>: buy back for $58, return it</span><b class="pos">+$2.00</b></div>
         <div class="def-example"><span>…instead it rises to <b>$65</b>: buy back for $65</span><b class="neg">−$5.00</b></div>
-        <p class="def-warn">Two things to know about shorting: a price can rise without limit, so a short loss is theoretically unlimited — and you usually pay a fee to borrow the shares. <strong>Neither is modelled on this page.</strong></p>
+        <p class="def-warn">Two things to know about shorting: a price can rise without limit, so a short loss is theoretically unlimited — and you usually pay a fee to borrow the shares. <strong>Borrowing fees are not modelled on this page.</strong></p>
       </article>
     </div>
 
@@ -309,8 +309,8 @@
     <figure class="chart-card">
       <figcaption class="chart-head">
         <div>
-          <h3>A straight line explains 92% of Coke’s price level in 2015–2019.</h3>
-          <p>Each dot is one trading day: PEP price on the horizontal axis, KO price on the vertical. The line is the OLS fit.</p>
+          <h3 id="fit-title">A straight line explains 92% of the variation in Coke’s price in 2015–2019.</h3>
+          <p id="fit-sub">Each dot is one trading day: PEP price on the horizontal axis, KO price on the vertical. The line is the OLS fit.</p>
         </div>
         <div class="chart-tools">
           <label class="check"><input type="checkbox" id="resid-toggle"> <span>Show the gaps (residuals)</span></label>
@@ -381,7 +381,7 @@
       </div>
       <div class="card hl-card">
         <div class="res-head"><span class="res-kicker">Half-life of mean reversion</span><b class="hl-big" id="coint-hl">44 days</b></div>
-        <p class="hl-p">If the gap is stretched away from its average, how long until <em>half</em> of that stretch is gone? Regress each day’s change in the spread on yesterday’s spread: the slope is <b id="hl-theta">θ = −0.0156</b>. Half-life = −ln 2 ÷ θ = <b id="hl-days">44 trading days</b> — about two months.</p>
+        <p class="hl-p">If the gap is stretched away from its average, how long until <em>half</em> of that stretch is gone? Regress each day’s change in the spread on yesterday’s spread: the slope is <b id="hl-theta">θ = −0.0156</b>. Half-life = −ln 2 ÷ θ = <b id="hl-days">44 trading days</b>.</p>
         <div class="chart-host" id="hl-host"></div>
         <p class="chart-foot" id="hl-note">That is slow. A trade that waits for the gap to close half-way can sit for months — plenty of time for the relationship itself to change.</p>
       </div>
@@ -412,8 +412,8 @@
     <figure class="chart-card" id="spread-card">
       <figcaption class="chart-head">
         <div>
-          <h3>The gap idled around $2–$8 for nine years — then climbed to $45.</h3>
-          <p>Top: the spread (KO − 0.345 × PEP) with its 60-day average and ±2σ band. Bottom: the z-score the strategy reads. Same time axis for both.</p>
+          <h3 id="spread-title">The gap stayed between about −$3 and $9 for nine years — then climbed past $45.</h3>
+          <p id="spread-sub">Top: the spread (KO − 0.345 × PEP) with its 60-day average and ±2σ band. Bottom: the z-score the strategy reads. Same time axis for both.</p>
         </div>
         <div class="chart-tools">
           <button type="button" class="btn btn-sm btn-ghost js-reset-zoom" hidden>Reset zoom</button>
@@ -454,10 +454,10 @@
       <article class="rule-card r-stop">
         <div class="rule-sig"><span class="mk-ico stop" aria-hidden="true">×</span><span class="rule-z">|z| &gt; 4</span></div>
         <h3>Stop-loss</h3>
-        <p>The gap kept stretching instead of snapping back — assume the relationship may be breaking. Close both legs. A <b>stop-loss</b> is an automatic exit that caps how much a losing trade can cost.</p>
+        <p>The gap kept stretching instead of snapping back — assume the relationship may be breaking. Close both legs. A <b>stop-loss</b> is an automatic exit meant to cut a losing trade short. This one watches z, not dollars, so it does not cap the loss.</p>
       </article>
     </div>
-    <p class="rule-note"><b>The fine print:</b> one package at a time (1 KO share against β PEP shares, β frozen at <span class="js-beta">0.345</span>). Signals are read at today’s close, so a position decided today earns tomorrow’s change in the spread. A stopped-out trade can re-enter the next day if z is still past ±2. Daily P&amp;L = yesterday’s position × (spread today − spread yesterday). Nothing is added for commissions, slippage or borrow fees.</p>
+    <p class="rule-note"><b>The fine print:</b> one package at a time (1 KO share against β PEP shares, β frozen at <span class="js-beta">0.345</span>). Signals are read at today’s close, so a position decided today earns tomorrow’s change in the spread. A stopped-out trade can re-enter the next day if z is still past ±2, even if it is also past ±4. Daily P&amp;L = yesterday’s position × (spread today − spread yesterday). Nothing is added for commissions, slippage or borrow fees.</p>
 
     <figure class="chart-card" id="strat-card">
       <figcaption class="chart-head">
@@ -498,7 +498,7 @@
           </table>
         </div>
         <p class="swipe-hint">Swipe the table sideways to see every column →</p>
-        <p class="tbl-note">One package = 1 KO share vs 0.345 PEP shares. P&amp;L is dollars per package, mark-to-market at each period’s last day for any trade still open. The formation row uses the β fitted on that same period (in-sample), so it flatters the strategy. The trading row is the honest test.</p>
+        <p class="tbl-note"><span id="sum-pkg">One package = 1 KO share vs 0.345 PEP shares.</span> P&amp;L is dollars per package, mark-to-market at each period’s last day for any trade still open. The formation row uses the β fitted on that same period (in-sample), so it flatters the strategy. The trading row is the honest test.</p>
       </div>
       <div class="card punch-card">
         <h3 class="card-title">The punchline</h3>
@@ -557,8 +557,8 @@
     <figure class="chart-card">
       <figcaption class="chart-head">
         <div>
-          <h3>Coke tracked its fitted value for years — then pulled away.</h3>
-          <p>Actual KO price against the value the 2015–2019 relationship implies: fitted KO = 5.45 + 0.345 × PEP. When the dashed line drifts far from the red one, the gap is no longer coming back.</p>
+          <h3 id="fitted-title">Coke tracked its fitted value for years — then pulled away.</h3>
+          <p id="fitted-sub">Actual KO price against the value the 2015–2019 relationship implies: fitted KO = 5.45 + 0.345 × PEP. When the dashed line drifts far from the red one, the gap is no longer coming back.</p>
         </div>
         <div class="legend" id="fitted-legend"></div>
       </figcaption>
@@ -618,9 +618,9 @@
         <span class="today-params" id="today-params"></span>
       </div>
       <div class="today-stats">
-        <div><span>KO close</span><b class="ko" id="today-ko">$93.38</b></div>
-        <div><span>PEP close</span><b class="pep" id="today-pep">$139.37</b></div>
-        <div><span>Spread <small>KO − β × PEP</small></span><b id="today-spread">$45.32</b></div>
+        <div><span id="today-a-lab">KO close</span><b class="ko" id="today-ko">$93.38</b></div>
+        <div><span id="today-b-lab">PEP close</span><b class="pep" id="today-pep">$139.37</b></div>
+        <div><span>Spread <small id="today-spread-lab">KO − β × PEP</small></span><b id="today-spread">$45.32</b></div>
         <div><span>Rolling average <small id="today-mean-lab">60 days</small></span><b id="today-mean">$46.53</b></div>
         <div><span>Rolling σ <small id="today-sd-lab">60 days</small></span><b id="today-sd">$2.02</b></div>
         <div class="hi"><span>z-score</span><b id="today-z">−0.60</b></div>
@@ -650,7 +650,7 @@
     <header class="sec-head">
       <p class="eyebrow"><span>10</span> Playground</p>
       <h2>Change the rules. Re-run the whole story.</h2>
-      <p class="plain"><b>In plain English:</b> Everything above was computed with one set of settings. Move any slider and every chart, number and trade on this page is recalculated instantly in your browser — no reload, no server.</p>
+      <p class="plain"><b>In plain English:</b> Everything above was computed with one set of settings. Move any slider and the charts, tables and trades are recalculated in your browser — no reload, no server. The written story and its example numbers stay on KO / PEP with the default settings.</p>
     </header>
 
     <div class="pg-grid">
@@ -776,8 +776,8 @@
     </div>
     <div class="footer-col">
       <h4>Calculations</h4>
-      <p>OLS on price levels; Engle–Granger test = ADF on the regression residuals (lag chosen by AIC, no constant, MacKinnon 1994/2010 p-values and critical values for 2 variables); rolling 504-day tests every 21 days. Everything runs client-side in JavaScript; the test is verified against Python <code>statsmodels.tsa.stattools.coint</code>. Full-sample reference: α = 5.4487, β = 0.34486, R² = 0.9162, p = 0.0889, half-life 44.4 days.</p>
-      <p class="tiny">Built as a static page: <code>index.html</code>, <code>engine.js</code>, <code>charts.js</code>, <code>app.js</code>, <code>data/market-data.js</code>. Refresh the data with <code>data/fetch_data.py</code> then <code>data/build_data.py</code>.</p>
+      <p>OLS on price levels; Engle–Granger test = ADF on the regression residuals (lag chosen by AIC, no constant, MacKinnon 1994/2010 p-values and critical values for 2 variables); rolling 504-day tests every 21 days. Everything runs client-side in JavaScript; the test is verified against Python <code>statsmodels.tsa.stattools.coint</code>. Formation-period reference (KO/PEP, 2015–2019): α = 5.4487, β = 0.34486, R² = 0.9162, p = 0.0889, half-life 44.4 days.</p>
+      <p class="tiny">Built as a static page: <code>index.html</code>, <code>engine.js</code>, <code>charts.js</code>, <code>charts-extra.js</code>, <code>app.js</code>, <code>data/market-data.js</code>. Refresh the data with <code>data/fetch_data.py</code> then <code>data/build_data.py</code>.</p>
     </div>
   </div>
 </footer>

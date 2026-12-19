@@ -316,7 +316,9 @@
       for (var t = startIdx; t <= endIdx; t++) {
         var k = t - startIdx;
         // yesterday's position earns today's spread change
-        if (t > startIdx && pos !== 0) pnl[k] = pos * (spread[t] - spread[t - 1]);
+        // (hedged with yesterday's beta: re-estimating beta re-sizes the hedge at
+        // today's price, which is not itself a profit or a loss)
+        if (t > startIdx && pos !== 0) pnl[k] = pos * ((A[t] - A[t - 1]) - betas[t - 1] * (B[t] - B[t - 1]));
         var zv = z[t];
         if (!isFinite(zv)) continue;
         if (pos === 0) {
@@ -348,12 +350,14 @@
         tr.entryBeta = betas[tr.entryIdx]; tr.exitBeta = betas[tr.exitIdx];
         tr.entryA = A[tr.entryIdx]; tr.exitA = A[tr.exitIdx];
         tr.entryB = B[tr.entryIdx]; tr.exitB = B[tr.exitIdx];
-        tr.pnl = sign * (spread[tr.exitIdx] - spread[tr.entryIdx]);
+        tr.pnl = 0;
+        for (var h = tr.entryIdx + 1; h <= tr.exitIdx; h++) tr.pnl += pnl[h - startIdx];
         tr.spreadMove = spread[tr.exitIdx] - spread[tr.entryIdx];
         tr.meanMove = mu[tr.exitIdx] - mu[tr.entryIdx];
         tr.daysHeld = tr.exitIdx - tr.entryIdx;
         tr.calDays = Math.round((Date.parse(dates[tr.exitIdx]) - Date.parse(dates[tr.entryIdx])) / 864e5);
-        tr.fake = tr.exitReason === 'revert' && tr.pnl < 0 && Math.abs(tr.meanMove) > Math.abs(tr.spreadMove);
+        // spread moved against the trade, and the average moved further the same way
+        tr.fake = tr.exitReason === 'revert' && tr.pnl < 0 && sign * tr.spreadMove < 0 && sign * tr.meanMove < sign * tr.spreadMove;
         if (tr.exitReason === 'stop') stops++;
         if (tr.fake) { fakes++; fakeList.push(tr); }
         if (!tr.open) closed++;
